@@ -1,0 +1,1 @@
+//self.func_npc_interact();
