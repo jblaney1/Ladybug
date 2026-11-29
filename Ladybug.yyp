@@ -68,7 +68,7 @@
   "isEcma":false,
   "LibraryEmitters":[],
   "MetaData":{
-    "IDEVersion":"2026.1.0.27",
+    "IDEVersion":"2026.1.1.34",
   },
   "name":"Ladybug",
   "resources":[
@@ -395,7 +395,6 @@
     {"id":{"name":"scr_common","path":"scripts/scr_common/scr_common.yy",},},
     {"id":{"name":"scr_env","path":"scripts/scr_env/scr_env.yy",},},
     {"id":{"name":"scr_gui","path":"scripts/scr_gui/scr_gui.yy",},},
-    {"id":{"name":"scr_menu","path":"scripts/scr_menu/scr_menu.yy",},},
     {"id":{"name":"scr_movement","path":"scripts/scr_movement/scr_movement.yy",},},
     {"id":{"name":"scr_npc","path":"scripts/scr_npc/scr_npc.yy",},},
     {"id":{"name":"scr_player","path":"scripts/scr_player/scr_player.yy",},},

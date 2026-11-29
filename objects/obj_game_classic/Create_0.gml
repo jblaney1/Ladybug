@@ -2,10 +2,8 @@ global.debounce_time = 0.2;
 global.maze_grid = {};
 
 // Banner Information
-self.banner_box_colors = [[self.banner_color_harvest , self.banner_color_extra     , self.banner_color_multiplier],
-						  [self.banner_color_top_left, self.banner_color_top_middle, self.banner_color_top_right],
-						  [self.banner_color_bot_left, self.banner_color_bot_middle, self.banner_color_bot_right]
-];
+self.banner_top_colors = [global.colors_harvest, global.colors_extra, global.colors_multiplier];
+self.banner_bot_colors = global.colors_banner_classic;
 
 // Player Information
 self.players       = array_create(self.player_count);
@@ -14,7 +12,6 @@ self.player_deaths = array_create(self.player_count, 0);
 
 self.banner_offsets_x = array_create(self.banner_sections,0);
 self.banner_offsets_y = [
-	0,
 	self.banner_height + 2*self.banner_separator_y + self.maze_height,
 	2*self.banner_height + 3*self.banner_separator_y + self.maze_height
 ];

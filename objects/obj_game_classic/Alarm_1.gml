@@ -36,5 +36,5 @@ else{
 							self.items_struct, 
 							self.maze_struct);
 
-	maze_reset_classic(self.players[self.player_index].player);
+	maze_reset_classic(self, self.players[self.player_index].player);
 }
