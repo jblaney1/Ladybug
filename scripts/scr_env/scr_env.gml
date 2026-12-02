@@ -157,6 +157,11 @@ function maze_reset_classic(calling_obj, player){
 		maze_set_banner_instance_alpha(calling_obj.env.banner, "harvest", i, (player.player_harvest[i]) ? 1 : 0.25);
 	}
 	
+	// Reset Veggie state
+	if(instance_exists(calling_obj.env.veggie)){
+		instance_destroy(calling_obj.env.veggie);
+	}
+	
 	// Reset Timer
 	calling_obj.current_timer = -1;
 	timer_reset(calling_obj.env.timer);

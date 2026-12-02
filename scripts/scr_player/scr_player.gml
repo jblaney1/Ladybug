@@ -53,7 +53,7 @@ function player_destroy(struct){
 * -
 */
 function player_eval_level_up_classic(){
-	if (self.count_items < 110){
+	if (self.count_items < 1){
 		self.game_control_obj.alarm[1] = game_get_speed(gamespeed_fps) * 2;	
 	}
 }
@@ -117,7 +117,7 @@ function player_interact_item_classic(){
 	}
 	else{
 		if (array_contains(game_control_obj.veggie_sprites, other.sprite_index)){
-			self.func_veg_interact();
+			self.veg_interact_func();
 		}
 		else if (other.sprite_index == sprite_aphid){
 			self.count_items -= 1;
@@ -136,7 +136,7 @@ function player_interact_item_classic(){
 				player_interact_item_harvest();
 			}
 		}
-		self.func_objective(self.count_items);
+		self.objective_func(self.count_items);
 	}
 	instance_destroy(other);
 }

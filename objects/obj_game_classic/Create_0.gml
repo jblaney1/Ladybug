@@ -116,7 +116,8 @@ self.env = {
 	npc:		instances_chasers,
 	timer:		setup_timer(timer_struct),
 	banner:		setup_trackers_classic(self.tracker_struct),
-	veggies:	array_create(self.harvest_veggie_count)
+	veggies:	array_create(self.harvest_veggie_count),
+	veggie:		noone
 }
 
 self.pc_struct = {

@@ -7,12 +7,9 @@
 
 // If the player is out of lives, end their game
 // Otherwise just deactivate their game
-if(instance_exists(self.veggie)){
-	instance_destroy(self.veggie);
-}
 				
 player_reset_classic(self.players[self.player_index].player, self.pc_struct);
-
+self.players[self.player_index].player.player_lives -= 1;
 self.player_deaths[self.player_index] = player_eval_game_over_classic(self.players[self.player_index].player);
 self.player_scores[self.player_index] = self.players[self.player_index].player.player_score;
 instances_deactivate_struct(self.players[self.player_index]);
@@ -29,7 +26,7 @@ if (count_dead_players < self.player_count){
 	
 	self.player_level = self.players[self.player_index].level;
 	self.npc_struct.player_level = self.player_level;
-	maze_reset_classic(self.players[self.player_index].player);
+	maze_reset_classic(self, self.players[self.player_index].player);
 }
 else{
 	// Play again

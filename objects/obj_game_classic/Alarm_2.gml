@@ -15,13 +15,13 @@ if (!self.is_paused){
 			self.env.npc[self.npc_chaser_index].moveable = true;
 			
 			if (count >= self.npc_count_chasers - 1){
-				if (!instance_exists(self.veggie)){
-					self.veggie = setup_items_veggie(self.items_struct);
+				if (!instance_exists(self.env.veggie)){
+					self.env.veggie = setup_items_veggie(self.items_struct);
 				}
 			}
 			else {
-				if(instance_exists(self.veggie)){
-					instance_destroy(self.veggie);
+				if(instance_exists(self.env.veggie)){
+					instance_destroy(self.env.veggie);
 				}
 			}	
 		}

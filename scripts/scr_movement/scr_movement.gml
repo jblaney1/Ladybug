@@ -6,6 +6,7 @@
 *
 *
 * Functions:
+* - move(step_x, step_y, move_speed, num_checks)
 * - move_collision_check(check_func, x_pos, y_pos, x_mod=0, y_mod=0, count=1, obj=obj_wall)
 * - move_collision_npc(x_pos, y_pos, obj)
 * - move_collision_player(x_pos, y_pos, obj)
@@ -18,6 +19,41 @@
 * Dependencies
 *
 */
+
+
+/**
+* Performs a rail check to ensure the player is moving along an axis in the grid and then moves the player and aligns their sprite in the direction of movement.
+*
+* @arg {real} step_x     | The size of steps to take when checking for collisions in x
+* @arg {real} step_y     | The size of steps to take when checking for collisions in y
+* @arg {real} move_speed | The total movement speed that will occur during movement
+* @arg {int } num_checks | The number of collisions checks to make during movement
+*/
+function move(step_x, step_y, move_speed, num_checks, collision_func){
+	if (step_y != 0){
+		var eval_rail_x = move_eval_rail(self.origin_x,
+										 self.offset_sprite,
+										 x,
+										 self.rail_curve);
+									
+		x = (eval_rail_x.on_rail) ? x : eval_rail_x.position;
+	}
+	else if (step_x != 0){
+		var eval_rail_y = move_eval_rail(self.origin_y,
+										 self.offset_sprite,
+										 y,
+										 self.rail_curve);
+									
+		y = (eval_rail_y.on_rail) ? y : eval_rail_y.position;
+	}
+	
+	var movement = move_collision_check(collision_func, x, y, step_x, step_y, num_checks);
+	
+	x = (abs(movement[0] - x) < move_speed) ? x : movement[0];
+	y = (abs(movement[1] - y) < move_speed) ? y : movement[1];
+	
+	image_angle = move_eval_spin(xprevious, yprevious, x, y, image_angle);	
+}
 
 
 /**
@@ -152,20 +188,15 @@ function move_eight_way(move_speed, num_checks){
 		step_y += move_speed / num_checks
 	}
 
-	if (InputCheck(INPUT_VERB.RIGHT)){
-		step_x += move_speed / num_checks;
-	}
-
 	if (InputCheck(INPUT_VERB.LEFT)){
 		step_x -= move_speed / num_checks;
 	}
 	
-	var move = move_collision_check(move_collision_player, x, y, step_x, step_y, num_checks);
+	if (InputCheck(INPUT_VERB.RIGHT)){
+		step_x += move_speed / num_checks;
+	}
 	
-	x = move[0];
-	y = move[1];
-	
-	image_angle = move_eval_spin(xprevious, yprevious, x, y, image_angle);
+	move(step_x, step_y, move_speed, num_checks, move_collision_player);
 }
 
 
@@ -176,54 +207,26 @@ function move_eight_way(move_speed, num_checks){
 * @arg {int } num_checks | The number of steps to break the movement into
 */
 function move_four_way(move_speed, num_checks){
-	var step = 0;
-	var move = [x, y];
+	var step_x = 0;
+	var step_y = 0;
 	
 	if (InputCheck(INPUT_VERB.UP)){
-		step -= move_speed / num_checks;
-		move[1] -= self.player_speed;
+		step_y -= (move_speed / num_checks);
 	}
 	
 	else if (InputCheck(INPUT_VERB.DOWN)){
-		step += move_speed / num_checks;
-		move[1] += self.player_speed;
-	}
-
-	else if (InputCheck(INPUT_VERB.RIGHT)){
-		step += move_speed / num_checks;
-		move[0] += self.player_speed;
+		step_y += (move_speed / num_checks);
 	}
 
 	else if (InputCheck(INPUT_VERB.LEFT)){
-		step -= move_speed / num_checks;
-		move[0] -= self.player_speed;
+		step_x -= (move_speed / num_checks);
 	}
 	
-	if (move[1] != y){
-		var eval_rail_x = move_eval_rail(self.origin_x,
-										 self.offset_sprite,
-										 x,
-										 self.rail_curve);
-									
-		x = (eval_rail_x.on_rail) ? x : eval_rail_x.position;
-		
-		move = move_collision_check(move_collision_player, x, y, 0, step, num_checks);
-	}
-	else if (move[0] != x){
-		var eval_rail_y = move_eval_rail(self.origin_y,
-										 self.offset_sprite,
-										 y,
-										 self.rail_curve);
-									
-		y = (eval_rail_y.on_rail) ? y : eval_rail_y.position;
-		
-		move = move_collision_check(move_collision_player, x, y, step, 0, num_checks);
+	else if (InputCheck(INPUT_VERB.RIGHT)){
+		step_x += (move_speed / num_checks);
 	}
 	
-	x = move[0];
-	y = move[1];
-	
-	image_angle = move_eval_spin(xprevious, yprevious, x, y, image_angle);
+	move(step_x, step_y, move_speed, num_checks, move_collision_player);
 }
 
 

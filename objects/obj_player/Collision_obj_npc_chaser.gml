@@ -1,1 +1,1 @@
-//self.func_npc_interact();
+self.npc_interact_func();

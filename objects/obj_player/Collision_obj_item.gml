@@ -1,1 +1,1 @@
-self.func_item_interact();
+self.item_interact_func();

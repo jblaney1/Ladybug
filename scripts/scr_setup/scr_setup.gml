@@ -351,14 +351,16 @@ function setup_npc_chaser(npc_struct){
 								 obj_npc_chaser, 
 								 {start_x:			npc_start_x,
 								  start_y:			npc_start_y,
+								  origin_x:			npc_struct.origin_x,
+								  origin_y:			npc_struct.origin_y,
 								  sprite_index:		npc_struct.npc_chaser_sprites[index_sprite],
 								  npc_speed:		npc_struct.npc_chaser_speeds[index_speed],
 								  difficulty:		min(npc_level, array_length(npc_struct.path_prob)-1),
 								  aggro_dist:		npc_struct.aggro_dist,
 								  follow_path_prob:	npc_struct.path_prob,
 								  moveable:			npc_struct.moveable,
-								  func_move:		npc_struct.move_func,
-								  func_path:		npc_struct.path_func,
+								  move_func:		npc_struct.move_func,
+								  path_func:		npc_struct.path_func,
 								  game_control_obj:	npc_struct.game_control_obj
 								  });
 }
@@ -399,12 +401,12 @@ function setup_player(pc_struct){
 								  player_lives:			4 -	pc_struct.difficulty,
 								  player_multipliers:	pc_struct.player_multipliers,
 								  game_control_obj:		pc_struct.game_control_obj,
-								  func_objective:		pc_struct.objective_func,
-								  func_npc_interact:	pc_struct.npc_interact_func,
-								  func_veg_interact:	pc_struct.veg_interact_func,
-								  func_item_interact:	pc_struct.item_interact_func,
-								  func_move:			pc_struct.player_move_func,
-								  func_actions:			pc_struct.player_action_funcs
+								  objective_func:		pc_struct.objective_func,
+								  npc_interact_func:	pc_struct.npc_interact_func,
+								  veg_interact_func:	pc_struct.veg_interact_func,
+								  item_interact_func:	pc_struct.item_interact_func,
+								  move_func:			pc_struct.player_move_func,
+								  actions_func:			pc_struct.player_action_funcs
 								  });
 }
 
@@ -704,7 +706,7 @@ function setup_walls_gate_flaps(maze_struct){
 														   {moveable:		true,
 															sprite_index:	sprite_gate_flap,
 															image_angle:	maze_struct.populator_g_spin[k],
-															func_move:		maze_struct.gate_move_func
+															move_func:		maze_struct.gate_move_func
 															});
 				k += 1;
 			}
