@@ -14,12 +14,7 @@ if (self.players[self.player_index].player.harvest){
 		self.harvest_timer--;
 	}
 	else{
-		for (var i = 0; i < array_length(self.harvest_veggies); i++){
-			if (instance_exists(self.harvest_veggies[i])){
-				instance_destroy(self.harvest_veggies[i]);
-			}
-		}
-		
+		instances_operate_array(self.harvest_veggies, instance_destroy);
 		self.harvest_timer = self.harvest_collect_delay;
 		self.players[self.player_index].player.harvest = false;
 	}
@@ -31,10 +26,10 @@ else{
 	self.npc_struct.player_level = self.player_level;
 	self.players[self.player_index].level = self.player_level;
 
-	player_level_up_classic(self.players[self.player_index], 
-							self.pc_struct, 
-							self.items_struct, 
-							self.maze_struct);
+	player_level_up_classic_helper(self.players[self.player_index], 
+							       self.pc_struct, 
+								   self.items_struct, 
+								   self.maze_struct);
 
 	maze_reset_classic(self, self.players[self.player_index].player);
 }

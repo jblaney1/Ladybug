@@ -1,6 +1,6 @@
 /*
 * Author: Josh Blaney
-* Date: 11/24/2026
+* Year: 2026
 * 
 * Description:
 * Defines both the colorscheme of the gui menus as well as the 
@@ -108,179 +108,123 @@ function gui_draw_banner_boxes_classic(origin_x, origin_y, width, height, sectio
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_highlight_option(){
 	draw_set_color(global.colors_highlight);
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_highlight_reset(){
 	draw_set_color(global.colors_text_plain);	
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_resume_game(calling_obj){
 	calling_obj.game_control_obj.unpause = true;
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_return_to_main_menu(){
 	
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_save_game(){
 	
 }
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_master_volume(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_sfx_volume(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_dialogue_volume(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_music_volume(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_key_bindings(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_difficulty(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_resolution(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_refresh_rate(){}
 
 
-/*
+/**
 *
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  |
 */
 function menu_set_vsync(){}

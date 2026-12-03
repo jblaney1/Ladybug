@@ -1,31 +1,54 @@
 /*
 * Author: Josh Blaney
-* Date: 11/24/2026
+* Year: 2026
 * 
 * Description:
-*
+* Player control and interaction functions, defines how the player interacts with 
+* the environment and when to trigger events such as level up and death.
 *
 * Functions:
-* - array_sum(input_array)
-* - compute_offset_sections(section, width_total, origin=0)
-* - 
+* - player_death_classic()
+* - player_destroy(struct)
+* - player_eval_level_up_classic()
+* - player_eval_game_over_classic(player)
+* - player_eval_gate_check(pos_x, pos_y)
+* - player_interact_item_classic()
+* - player_interact_item_extra()
+* - player_interact_item_harvest()
+* - player_interact_item_heart()
+* - player_interact_item_veggie_classic()
+* - player_level_up()
+* - player_level_up_classic_helper(player, pc_struct, item_struct, maze_struct)
+* - player_reset_classic(pc_object, pc_struct)
+* - player_reset_trackers_classic(pc_object, pc_struct)
 *
 * Dependencies
 *
 */
 
-/*
+
+/**
+* Define the events that occur when the player dies from any cause. Freeze the player and the npc, reduce the number of player lives, change the player sprite to the death sprite, and notify the game control object on alarm 0.
 *
+*/
+function player_death_classic(){
+	self.moveable = false;
+	self.player_lives -= 1;
+	self.sprite_index = sprite_death;
+	npc_disable_all(self.game_control_obj);
+	self.game_control_obj.alarm[0] = game_get_speed(gamespeed_fps) * 2;
+}
+
+
+/**
+* Iterates through a struct and destroys all of the assets associated with that structure, including the structure itself.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {struct} struct | The structure to iterate through and destroy
 */
 function player_destroy(struct){
 	var keys = variable_struct_get_names(struct);
 	var len1 = array_length(keys);
+	
 	for (var i = 0; i < len1; i++){
 		var values = struct[$ keys[i]];
 		if (typeof(values) == "array"){
@@ -39,52 +62,42 @@ function player_destroy(struct){
 		}
 	}
 	
-	delete self.players[self.player_index];
+	delete struct;
 }
 
 
-/*
+/**
+* Evaluates if a level up event should be triggered. Level up events are processed by the game control object alarm 1.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_eval_level_up_classic(){
 	if (self.count_items < 1){
-		self.game_control_obj.alarm[1] = game_get_speed(gamespeed_fps) * 2;	
+		player_level_up();
 	}
 }
 
 
-/*
-*
+/**
+* Evaluates if a game over event should be triggered.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg    {obj } player | A player object to check against 
+* @return {bool}        | Does the player still have lives?
 */
 function player_eval_game_over_classic(player){
 	return player.player_lives < 0;
 }
 
 
-/*
+/**
+* Checks for a collision with a gate (moveable wall object) at the provided position.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg    {real} pos_x | The x pos to evaluate a collision at
+* @arg    {real} pos_y | The y pos to evaluate a collision at
+* @return {bool} check | The result of the collision check
 */
-function player_eval_gate_check(check_x, check_y){
+function player_eval_gate_check(pos_x, pos_y){
 	var check = false;
-	var wall_instance = instance_place(check_x, check_y, obj_wall);
+	var wall_instance = instance_place(pos_x, pos_y, obj_wall);
 	
 	if (wall_instance != noone){
 		var dist_to_player = distance_to_point(wall_instance.x, wall_instance.y) 
@@ -101,29 +114,28 @@ function player_eval_gate_check(check_x, check_y){
 }
 
 
-/*
-*
+/**
+* Determines what happens when the player interacts with an item in the classic ladybug scheme.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_interact_item_classic(){
 
+	// Collision with a skull item, kill player
 	if (other.sprite_index == sprite_skull){
-		self.game_control_obj.alarm[0] = 1;
+		player_death_classic();
 	}
 	else{
+		// Collision with a veggie, increase score and freeze npc
 		if (array_contains(game_control_obj.veggie_sprites, other.sprite_index)){
 			self.veg_interact_func();
 		}
+		// Collision with an aphid, increase score
 		else if (other.sprite_index == sprite_aphid){
 			self.count_items -= 1;
 			self.player_score += 10 * self.player_multipliers[self.player_multiplier_index];
 		}
 		else{
+			// Collision with a letter or heart item, increase score and check banner flags against multiplier flags
 			self.count_items -= 1;
 			self.player_score += 100 * self.player_multipliers[self.player_multiplier_index] * self.game_control_obj.score_multiplier;
 			if (self.game_control_obj.score_multiplier_index == 0){
@@ -138,18 +150,15 @@ function player_interact_item_classic(){
 		}
 		self.objective_func(self.count_items);
 	}
+	
+	// Always destroy the item when a collision occurs
 	instance_destroy(other);
 }
 
 
-/*
-*
+/**
+* Defines what happens when the player interacts with a letter from EXTRA while the letters are in the correct state to collect a EXTRA letter.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_interact_item_extra(){
 	var instance_index;
@@ -179,24 +188,17 @@ function player_interact_item_extra(){
 		self.player_extra[instance_index] = 1;
 		maze_set_banner_instance_alpha(self.env.banner, "extra", instance_index, 1);
 		if (array_sum(self.player_extra) == 5){
-			self.moveable = false;
 			self.player_lives += 1;
 			self.player_extra = array_create(5, 0);
-			npc_disable_all(self.game_control_obj);
-			self.game_control_obj.alarm[1] = game_get_speed(gamespeed_fps) * 2;
+			player_level_up();
 		}
 	}	
 }
 
 
-/*
-*
+/**
+* Defines what happens when the player interacts with a letter from HARVEST while the letters are in the correct state to collect a HARVEST letter.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_interact_item_harvest(){
 	var instance_index;
@@ -233,81 +235,61 @@ function player_interact_item_harvest(){
 		maze_set_banner_instance_alpha(self.env.banner, "harvest", instance_index, 1);
 		if (array_sum(self.player_harvest) == 7){
 			self.harvest = true;
-			self.moveable = false;
-			npc_disable_all(self.game_control_obj);
 			self.player_harvest = array_create(7, 0);
-			
-			self.game_control_obj.alarm[1] = game_get_speed(gamespeed_fps) * 2;
+			player_level_up();
 		}
 	}	
 }
 
 
-/*
-*
+/**
+* Defines what happens when the player interacts with a heart while the items are in the correct state to collect a heart.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_interact_item_heart(){	
 	if (other.sprite_index == sprite_item_heart){
+		self.player_multiplier_index += 1;
 		maze_set_banner_instance_alpha(self.env.banner, "multiplier", 2 * self.player_multiplier_index, 1);
-		self.player_multiplier_index += 1;	
 	}	
 }
 
 
-/*
-*
+/**
+* Defines what happens when the player interacts with a veggie object in the classic game scheme.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function player_interact_item_veggie_classic(){
-	self.player_score += self.game_control_obj.veggie_value_base * self.game_control_obj.player_level * self.player_multipliers[self.player_multiplier_index];	
 	instance_destroy(other);
+	npc_disable_all_temporary(self.game_control_obj, self.game_control_obj.npc_veggie_delay);
+	self.player_score += self.game_control_obj.veggie_value_base * self.game_control_obj.player_level * self.player_multipliers[self.player_multiplier_index];
 }
 
 
-/*
+/**
+* Defines what occurs when the player triggers a level up condition. Freeze both the player and the npc, then trigger the game control objects alarm 1.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
-function player_interact_npc_classic(){
+function player_level_up(){
 	self.moveable = false;
-	other.moveable = false;
-	self.player_lives -= 1;
-	self.sprite_index = sprite_death;
-	self.game_control_obj.alarm[0] = game_get_speed(gamespeed_fps) * 2;
+	npc_disable_all(self.game_control_obj);
+	self.game_control_obj.alarm[1] = game_get_speed(gamespeed_fps) * 2;
 }
 
 
 /*
-*
+* Resets all of the assets in a player struct (player, trackers, gates, aphids, items) according to their initial states under the classic ladybug scheme.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {struct} player      | The player struct to reset assets in
+* @arg {struct} pc_struct   | The player struct that defines initial conditions
+* @arg {struct} item_struct | The item struct that defines initial conditions
+* @arg {struct} maze_struct | The maze struct that defines initial conditions
 */
-function player_level_up_classic(player, pc_struct, item_struct, maze_struct){
+function player_level_up_classic_helper(player, pc_struct, item_struct, maze_struct){
 	player_reset_classic(player.player, pc_struct);
 	player_reset_trackers(player.player, pc_struct);
-	player_reset_gates(player);
-	player_reset_aphids(player);
-	player_reset_items(player);
+	instances_operate_array(player.gates, instance_destroy);
+	instances_operate_array(player.aphids, instance_destroy);
+	instances_operate_array(player.items, instance_destroy);
 	
 	var items = setup_items_classic(item_struct);
 	
@@ -318,62 +300,11 @@ function player_level_up_classic(player, pc_struct, item_struct, maze_struct){
 }
 
 
-/*
+/**
+* Resets the players position, moveable flag, and sprite information according to the classic scheme.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function player_reset_aphids(player){
-	for (var i = 0; i < array_length(player.aphids); i++){
-		instance_destroy(player.aphids[i]);
-	}
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function player_reset_gates(player){
-	for (var i = 0; i < array_length(player.gates); i++){
-		instance_destroy(player.gates[i]);	
-	}
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function player_reset_items(player){
-	for (var i = 0; i < array_length(player.items); i++){
-		instance_destroy(player.items[i]);	
-	}
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {obj   } pc_object | The player object to reset
+* @arg {struct} pc_struct | The struct of initial values for the player
 */
 function player_reset_classic(pc_object, pc_struct){
 	pc_object.x = pc_object.start_x;
@@ -388,16 +319,13 @@ function player_reset_classic(pc_object, pc_struct){
 }
 
 
-/*
+/**
+* Resets the trackers in the player instance to the default values according to the classic scheme.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {obj   } pc_object | The player object to reset
+* @arg {struct} pc_struct | The struct of initial values for the player
 */
-function player_reset_trackers(pc_object, pc_struct){
+function player_reset_trackers_classic(pc_object, pc_struct){
 	pc_object.player_multiplier_index = 0;
 	pc_object.count_items = get_item_count(pc_struct);
 }

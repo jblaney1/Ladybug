@@ -7,12 +7,12 @@ if (!self.waiting){
 		if (self.is_paused){
 			self.is_paused = false;
 			instance_destroy(obj_menu_game);
-			instances_activate_struct(self.players[self.player_index]);
+			instances_operate_struct(self.players[self.player_index], instance_activate_object);
 			self.alarm[2] = 1;
 		}
 		else{
 			self.is_paused = true;
-			instances_deactivate_struct(self.players[self.player_index]);
+			instances_operate_struct(self.players[self.player_index], instance_deactivate_object);
 			instance_activate_object(obj_game_classic);
 			
 			instance_create_layer(room_width/2,

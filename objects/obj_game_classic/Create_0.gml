@@ -153,7 +153,7 @@ for (var i = 0; i < self.player_count; i++){
 					   items:  instances_items.items};
 					   
 	if (i == 1){
-		instances_deactivate_struct(self.players[i]);
+		instances_operate_struct(self.players[i], instance_deactivate_object);
 	}
 }
 

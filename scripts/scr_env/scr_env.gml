@@ -1,6 +1,6 @@
 /*
 * Author: Josh Blaney
-* Date: 11/28/2026
+* Year: 2026
 * 
 * Description:
 * Provides functionality for creating the maze grid, alterting
@@ -50,13 +50,9 @@ function grid_eval_walls(row, col, offset){
 
 
 /**
+* A function to change what actions are available at grid positions
 * 
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {}  | 
 */
 function grid_update_acts(){
 	
@@ -64,13 +60,13 @@ function grid_update_acts(){
 
 
 /**
-* In place updates the dir grid in the global array to account for changes in wall position. This function is called when a gate flips, so this function checks for new wall updates in the four grid positions that surround the gate. 
+* In place updates the dir grid in the global grid struct to account for changes in wall position. This function is called when a gate flips, so this function checks for new wall updates in the four grid positions that surround the gate. 
 *
 * @arg {struct} grid   | The grid structure to update, must have dirs
 * @arg {real  } gate_x | The x pos of the gate
 * @arg {real  } gate_y | The y pos of the gate
 */
-function grid_update_dirs(grid, gate_x, gate_y){
+function grid_update_dirs_gate(grid, gate_x, gate_y){
 
 	var rows = array_length(grid.rows);
 	var cols = array_length(grid.cols);
@@ -95,11 +91,11 @@ function maze_build_grid(maze_struct){
 	var row, col;
 	var grid_dir = array_create(4, 0);
 	var grid = {
-		acts: array_create(maze_struct.count_actions, 0),			// Special NPC actions allowed in specific squares
-		dirs: array_create(maze_struct.rows * maze_struct.cols),	// SoA with each array representing the walls around that pos
-		rows: array_create(maze_struct.rows),						// Array of y positions for each row index
-		cols: array_create(maze_struct.cols),						// Array of x positions for each col index
-		offs: maze_struct.grid_offset								// Real offset from pos center to pos edges
+		acts: array_create(maze_struct.count_actions, 0),				// Special NPC actions allowed in specific squares
+		dirs: array_create(maze_struct.rows * maze_struct.cols, []),	// SoA with each array representing the walls around that pos
+		rows: array_create(maze_struct.rows),							// Array of y positions for each row index
+		cols: array_create(maze_struct.cols),							// Array of x positions for each col index
+		offs: maze_struct.grid_offset									// Real offset from rail center to grid edge
 		};
 	
 	var len = array_length(grid.dirs);

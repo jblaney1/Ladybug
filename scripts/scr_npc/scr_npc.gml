@@ -1,14 +1,26 @@
 /*
 * Author: Josh Blaney
-* Date: 11/28/2026
+* Year: 2026
 * 
 * Description:
-*
+* NPC specific functions for pathing and collisions.
 *
 * Functions:
 * - npc_disable_all(game_obj)
-* - compute_offset_sections(section, width_total, origin=0)
-* - 
+* - npc_eval_best_path(start, goal, f_scores)
+* - npc_compute_line_of_sight()
+* - npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=distance_manhattan)
+* - npc_eval_moves(row, col, index, cols)
+* - npc_move_classic(path, path_func, npc_speed, step_size, count)
+* - npc_path_dist(aggro_dist, follow_prob=100, random_num=0)
+* - npc_path_classic(random_num = infinity)
+* - npc_path_line_of_sight()
+* - npc_path_omniscient()
+* - npc_path_random()
+* - npc_path_scent()
+* - npc_path_swarm()
+* - npc_reset()
+* - npc_unstick()
 *
 * Dependencies
 *
@@ -29,7 +41,23 @@ function npc_disable_all(game_obj){
 
 
 /**
-* Iterates through the provided f_scores to construct the most efficient path available from start to goal
+* Disables all of the npc instances within an object by setting their moveable variable to false and then waiting the specified amount of time to set their moveable to true again.
+*
+* @arg {obj } game_obj   | The object controlling the environment
+* @arg {real} move_delay | The amount of time (in seconds) to delay npc movement
+*/
+function npc_disable_all_temporary(game_obj, move_delay){
+	for (var i = 0; i < game_obj.npc_count_chasers; i++){
+		if (instance_exists(game_obj.env.npc[i])){
+			game_obj.env.npc[i].moveable = false;
+			game_obj.env.npc[i].alarm[1] = game_get_speed(gamespeed_fps) * move_delay;
+		}
+	}
+}
+
+
+/**
+* Iterates through the provided grid traversal efficiency array (f_scores) starting from the goal position (goal) and building a path backward to the npc's current position (start).
 *
 * @arg    {array} start    | The [row, col] starting position for the path
 * @arg    {array} goal     | The [row, col] finish position for the path
@@ -71,10 +99,39 @@ function npc_eval_best_path(start, goal, f_scores){
 
 
 /**
+* Projects a line from the caller to the player, checking periodically for walls. Returns true if the LOS is unimpeded and false if a wall is found;
 *
 */
 function npc_compute_line_of_sight(){
 	
+	var new_x = x;
+	var new_y = y;
+	var steps = 0;
+	var step_x = 0;
+	var step_y = 0;
+	var npc_row = convert_xy_to_row_col(y           , global.maze_grid.rows, global.maze_grid.offs);
+	var npc_col = convert_xy_to_row_col(x           , global.maze_grid.cols, global.maze_grid.offs);
+	var ply_row = convert_xy_to_row_col(obj_player.y, global.maze_grid.rows, global.maze_grid.offs);
+	var ply_col = convert_xy_to_row_col(obj_player.x, global.maze_grid.cols, global.maze_grid.offs);
+	
+	if (npc_row == ply_row){
+		steps = abs(obj_player.x - x) / obj_wall.sprite_height;
+		step_x = (obj_player.x > x) ? obj_wall.sprite_height : -obj_wall.sprite_height;
+	}
+	else if (npc_col == ply_col){
+		steps = abs(obj_player.y - y) / obj_wall.sprite_height;
+		step_y = (obj_player.y > y) ? obj_wall.sprite_height : -obj_wall.sprite_height;
+	}
+	
+	for (var i = 0; i < steps; i++){
+		new_x += step_x;
+		new_y += step_y;
+		if (place_meeting(new_x, new_y, obj_wall)){
+			return false;
+		}
+	}
+	
+	return true;
 }
 
 
@@ -112,12 +169,12 @@ function npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=di
 				                      global.maze_grid.cols, 
 									  global.maze_grid.offs)];
 
-	var g_neighbor = 0;													// The estimated g_score (distance from start) of a neighboring grid pos
+	var g_neighbor = 0;													// The estimated distance from start (g_score) of a neighboring grid pos
 	var len = rows * cols;												// The number of pos in the grid
 	var start = [row, col];												// The starting [row, col] pos
 	var index = row * cols + col;										// The current index in the grid
-	var g_scores = array_create(len, infinity);							// The computed g_scores (distance from start)
-	var f_scores = array_create(len, infinity);							// The computed f_scores (distance to goal)
+	var g_scores = array_create(len, infinity);							// The computed distance from start
+	var f_scores = array_create(len, infinity);							// The computed distance to goal
 	var frontier = array_create(1, [row, col, index, h(start, goal)]);	// The list of next pos to investigate
 	
 	var moves = [];														// The moves available at the current pos
@@ -255,7 +312,7 @@ function npc_move_classic(path, path_func, npc_speed, step_size, count){
 * @arg {real} follow_prob | The probability of following the exact path
 * @arg {real} random_num  | A random number to decide when to exact path
 */
-function npc_path_aggro(aggro_dist, follow_prob=100, random_num=0){
+function npc_path_dist(aggro_dist, follow_prob=100, random_num=0){
 	if (distance_manhattan([x,y], [obj_player.x, obj_player.y]) < aggro_dist && random_num < follow_prob){
 		npc_path_omniscient();
 	}
@@ -276,7 +333,7 @@ function npc_path_classic(random_num = infinity){
 	}
 		
 	if (!self.game_control_obj.arcade){
-		npc_path_aggro(self.aggro_dist, self.follow_path_prob[self.difficulty], random_num);
+		npc_path_dist(self.aggro_dist, self.follow_path_prob[self.difficulty], random_num);
 	}
 	else{
 		if (random_num <= self.follow_path_prob[self.difficulty]){
@@ -294,24 +351,25 @@ function npc_path_classic(random_num = infinity){
 * 
 */
 function npc_path_line_of_sight(){
-	
+	if (npc_compute_line_of_sight()){
+		npc_path_omniscient();
+	}
+	else{
+		npc_path_random();	
+	}
 }
 
 
-/*
-*
+/**
+* Computes the exact best path to the player from any position to any position with no limiting factors.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function npc_path_omniscient(){
 	self.path = npc_compute_path_astar(x, y, obj_player.x, obj_player.y);
 }
 
 /**
+* Computes the exact best path to a random pos in the grid with no limiting factors.
 *
 */
 function npc_path_random(){
@@ -325,50 +383,23 @@ function npc_path_random(){
 }
 
 
-/*
-*
+/**
+* If the npc stumbles across the path that the player has taken recently (recent_step_count), the npc follows the players path with a random prob (prob_of_losing_scent) of losing the players scent. Otherwise the npc paths randomly.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function npc_path_scent(){}
 
 
-/*
-*
+/**
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* 
 */
 function npc_path_swarm(){}
 
 
-/*
+/**
+* Moves the npc back to its starting position and sets its movement flag to false.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function npc_path_wander(){}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
 */
 function npc_reset(){
 	self.path = array_create(0);
@@ -383,6 +414,7 @@ function npc_reset(){
 
 /**
 * Unsticks an npc by forcibly moving it to the closest grid center point, taking one step toward an opening, and then computing a new random path.
+*
 */
 function npc_unstick(){
 	var col = convert_xy_to_row_col(x, global.maze_grid.cols, global.maze_grid.offs);

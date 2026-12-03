@@ -1,6 +1,6 @@
 /*
 * Author: Josh Blaney
-* Date: 11/28/2026
+* Year: 2026
 * 
 * Description:
 * A collection of functions that either do not neatly fit 
@@ -12,8 +12,8 @@
 * - convert_xy_to_row_col(xy, indices, offset=0)
 * - convert_index_row_col(index, origin, offset)
 * - distance_manhattan(arr1, arr2)
-* - instances_activate_struct(struct)
-* - instances_deactivate_struct(struct)
+* - instances_operate_array(array, operation)
+* - instances_operate_struct(struct, operation)
 *
 * Dependencies
 *
@@ -78,7 +78,7 @@ function compute_offset_sections(sections, width_total, origin=0){
 
 
 /**
-* Finds and returns the nearest rail to the provided xy position with the constraint that the rail be within the offset.
+* Finds and returns the nearest rail (grid column/row center position) to the provided xy position with the constraint that the rail be within the offset.
 *
 * @arg    {real } xy      | The x or y position to check
 * @arg    {array} indices | The list of indicies to search
@@ -164,38 +164,29 @@ function distance_manhattan(arr1, arr2){
 
 
 /**
-* Iterates through the keys in a struct and determines if the data associated with each key is an array of objects of an individual object and then attempts to activate all available objects.
+* Iterate through an array of instances and perform the specified operation on any instance that exists.
 *
-* @arg {struct} struct | The struct of instances of activate
+* @arg {array   } array     | The array of instances to operate on
+* @arg {function} operation | The operation to be performed on the instances
 */
-function instances_activate_struct(struct){
-	var keys = variable_struct_get_names(struct);
-	var len_keys = array_length(keys);
+function instances_operate_array(array, operation){
+	var len = array_length(array);
 	
-	for (var i = 0; i < len_keys; i++){
-		var values = struct[$ keys[i]];
-		if (typeof(values) == "array"){
-			var len_values = array_length(values);
-			for (var j = 0; j < len_values; j++){
-				instance_activate_object(values[j]);
-			}
-		}
-		else{
-			instance_activate_object(values);
+	for (var i = 0; i < len; i++){
+		if (instance_exists(array[i])){
+			operation(array[i]);
 		}
 	}
 }
 
 
 /**
-* Iterates through the keys in a struct and determines
-* if the data associated with each key is an array of 
-* objects of an individual object and then attempts to 
-* deactivate all available objects.
-* 
-* @arg {struct} struct | The struct of instances to deactivate
+* Iterates through the keys in a struct and determines if the data associated with each key is an array of objects or an individual object and then attempts to perform the operation on all available objects.
+*
+* @arg {struct  } struct    | The struct of instances to operate on
+* @arg {function} operation | The operation to be performed on the instances
 */
-function instances_deactivate_struct(struct){
+function instances_operate_struct(struct, operation){
 	var keys = variable_struct_get_names(struct);
 	var len_keys = array_length(keys);
 	
@@ -204,11 +195,11 @@ function instances_deactivate_struct(struct){
 		if (typeof(values) == "array"){
 			var len_values = array_length(values);
 			for (var j = 0; j < len_values; j++){
-				instance_deactivate_object(values[j]);
+				operation(values[j]);
 			}
 		}
 		else{
-			instance_deactivate_object(values);
+			operation(values);
 		}
 	}
 }

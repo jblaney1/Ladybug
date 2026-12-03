@@ -1,6 +1,6 @@
 /*
 * Author: Josh Blaney
-* Date: 11/24/2026
+* Year: 2026
 * 
 * Description:
 *
@@ -145,14 +145,11 @@ function setup_boarder(maze_struct){
 * -
 */
 function setup_event_harvest(player_struct, env, maze_struct, pc_struct){
-	player_reset_aphids(player_struct);
-	player_reset_gates(player_struct);
-	player_reset_items(player_struct);
+	instances_operate_array(env.npc, instance_destroy);
+	instances_operate_array(player_struct.gates, instance_destroy);
+	instances_operate_array(player_struct.items, instance_destroy);
+	instances_operate_array(player_struct.aphids, instance_destroy);
 	player_struct.gates = setup_gate_flaps(maze_struct);
-	
-	for (var i = 0; i < self.npc_count_chasers; i++){
-		instance_destroy(env.npc[i]);
-	}
 	
 	var veggies = array_create(self.harvest_veggie_start);
 	for (var i = 0; i < self.harvest_veggie_start; i++){

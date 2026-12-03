@@ -1,9 +1,10 @@
 /*
 * Author: Josh Blaney
-* Date: 11/28/2026
+* Year: 2026
 * 
 * Description:
-*
+* Functions to control movement for any instance including both the 
+* players and the npc.
 *
 * Functions:
 * - move(step_x, step_y, move_speed, num_checks)
@@ -30,6 +31,7 @@
 * @arg {int } num_checks | The number of collisions checks to make during movement
 */
 function move(step_x, step_y, move_speed, num_checks, collision_func){
+	
 	if (step_y != 0){
 		var eval_rail_x = move_eval_rail(self.origin_x,
 										 self.offset_sprite,
@@ -38,7 +40,8 @@ function move(step_x, step_y, move_speed, num_checks, collision_func){
 									
 		x = (eval_rail_x.on_rail) ? x : eval_rail_x.position;
 	}
-	else if (step_x != 0){
+	
+	if (step_x != 0){
 		var eval_rail_y = move_eval_rail(self.origin_y,
 										 self.offset_sprite,
 										 y,
@@ -84,7 +87,7 @@ function move_collision_check(check_func, x_pos, y_pos, x_mod=0, y_mod=0, steps=
 
 
 /**
-* The npc collision function only checks for a wall object but does not look for gate logic. If there is a wall object the function returns false, if there is no wall object the function returns true
+* The npc collision function only checks for a wall object but does not look for gate collisions. If there is a wall object the function returns false, if there is no wall object the function returns true
 *
 * @arg    {real} x_pos | The x position to check
 * @arg    {real} y_pos | The y position to check
@@ -97,7 +100,7 @@ function move_collision_npc(x_pos, y_pos, obj){
 
 
 /**
-* The player collision function checks for both a wall obj and gate logic. If there is a wall collision the return is false, if there is a  gate collision or no collision the return is true.
+* The player collision function checks for both a wall obj and gate logic. If there is a wall collision the return is false, if there is a gate collision or no collision the return is true.
 *
 * @arg    {real} x_pos | The x position to check
 * @arg    {real} y_pos | The y position to check
@@ -235,5 +238,5 @@ function move_four_way(move_speed, num_checks){
 */
 function move_gate_classic(){
 	self.image_angle += 90;
-	grid_update_dirs(global.maze_grid, self.x, self.y);
+	grid_update_dirs_gate(global.maze_grid, self.x, self.y);
 }

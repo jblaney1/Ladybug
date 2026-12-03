@@ -1,39 +1,35 @@
 /*
 * Author: Josh Blaney
-* Date: 11/24/2026
+* Year: 2026
 * 
 * Description:
 *
 *
 * Functions:
-* - array_sum(input_array)
-* - compute_offset_sections(section, width_total, origin=0)
-* - 
+* - file_operation(filename, struct, operation)
+* - resolution_change(width, height)
 *
 * Dependencies
 *
 */
 
-/*
-*
+/**
+* Attempts to perform the provided operation on the file found at the filename provided.
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {string} filename | The name of the file to read from
+* @arg {struct} struct   | the structure to store the data in
 */
-function file_read(filename, struct){
+function file_operation(filename, struct, operation){
 	ini_open(filename);
 	var len = array_length(struct);
 	var file_data;
 	
 	for (var i = 0; i < len; i++){
 		if (typeof(struct[i].values) == "real"){
-			file_data[i] = ini_read_real(struct[i].section, struct[i].key, struct[i].values);
+			file_data[i] = operation(struct[i].section, struct[i].key, struct[i].values);
 		}
 		else if (typeof(struct[i].values) == "string"){
-			file_data[i] = ini_read_string(struct[i].section, struct[i].key, struct[i].values);
+			file_data[i] = operation(struct[i].section, struct[i].key, struct[i].values);
 		}
 	}
 	
@@ -43,68 +39,11 @@ function file_read(filename, struct){
 }
 
 
-/*
-*
+/**
+* Changes the resolution of the game
 * 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function file_write(filename, struct){
-	ini_open(filename);
-	var len = array_length(struct);
-	
-	for (var i = 0; i < len; i++){
-		if (typeof(struct[i].values) == "real"){
-			ini_write_real(struct[i].section, struct[i].key, struct[i].values);
-		}
-		else if (typeof(struct[i].values) == "string"){
-			ini_write_string(struct[i].section, struct[i].key, struct[i].values);
-		}
-	}
-	
-	ini_close();
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function profile_read(filename, struct){
-	
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function profile_write(filename, struct){
-	
-}
-
-
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {int} width  | The new resolution width
+* @arg {int} height | The new resolution height
 */
 function resolution_change(width, height){
 	window_set_size(width, height);
