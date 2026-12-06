@@ -248,8 +248,8 @@ function player_interact_item_harvest(){
 */
 function player_interact_item_heart(){	
 	if (other.sprite_index == sprite_item_heart){
-		self.player_multiplier_index += 1;
 		maze_set_banner_instance_alpha(self.env.banner, "multiplier", 2 * self.player_multiplier_index, 1);
+		self.player_multiplier_index += 1;
 	}	
 }
 
@@ -286,7 +286,7 @@ function player_level_up(){
 */
 function player_level_up_classic_helper(player, pc_struct, item_struct, maze_struct){
 	player_reset_classic(player.player, pc_struct);
-	player_reset_trackers(player.player, pc_struct);
+	player_reset_trackers_classic(player.player, pc_struct);
 	instances_operate_array(player.gates, instance_destroy);
 	instances_operate_array(player.aphids, instance_destroy);
 	instances_operate_array(player.items, instance_destroy);
@@ -296,7 +296,7 @@ function player_level_up_classic_helper(player, pc_struct, item_struct, maze_str
 	player.aphids = items.aphids;
 	player.items = items.items;
 	
-	player.gates = setup_walls_gate_flaps(maze_struct);
+	player.gates = setup_walls_gate_flaps_classic(pc_struct);
 }
 
 
@@ -327,5 +327,5 @@ function player_reset_classic(pc_object, pc_struct){
 */
 function player_reset_trackers_classic(pc_object, pc_struct){
 	pc_object.player_multiplier_index = 0;
-	pc_object.count_items = get_item_count(pc_struct);
+	pc_object.count_items = get_item_count_classic(pc_struct.difficulty);
 }

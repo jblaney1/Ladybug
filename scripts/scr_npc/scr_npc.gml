@@ -69,18 +69,16 @@ function npc_eval_best_path(start, goal, f_scores){
 	var moves = [];									// The available moves from the current pos
 	var len_moves = 0;								// The number of available moves from the current pos
 	var path = array_create(0);						// The constructed path
-	var rows = array_length(global.maze_grid.rows);	// The number of rows in the grid
-	var cols = array_length(global.maze_grid.cols);	// The number of cols in the grid
 	
 	var row = goal[0];								// The current row index
 	var col = goal[1];								// The current col index
-	var max_count = rows * cols;					// The max path length to consider
-	var index = row * cols + col;					// The current grid pos index
+	var max_count = global.rows * global.cols;		// The max path length to consider
+	var index = row * global.cols + col;			// The current grid pos index
 	var previous = [row, col, -1];					// The previously checked grid pos
 	
 	while (!(start[0] == row && start[1] == col) && count < max_count){
 		count++;
-		moves = npc_eval_moves(row, col, index, cols);
+		moves = npc_eval_moves(row, col, index);
 		len_moves = array_length(moves);
 		array_push(path, [global.maze_grid.cols[col], global.maze_grid.rows[row]]);
 		
@@ -109,10 +107,10 @@ function npc_compute_line_of_sight(){
 	var steps = 0;
 	var step_x = 0;
 	var step_y = 0;
-	var npc_row = convert_xy_to_row_col(y           , global.maze_grid.rows, global.maze_grid.offs);
-	var npc_col = convert_xy_to_row_col(x           , global.maze_grid.cols, global.maze_grid.offs);
-	var ply_row = convert_xy_to_row_col(obj_player.y, global.maze_grid.rows, global.maze_grid.offs);
-	var ply_col = convert_xy_to_row_col(obj_player.x, global.maze_grid.cols, global.maze_grid.offs);
+	var npc_row = convert_xy_to_row_col(y           , global.maze_grid.rows, global.offset_sprite);
+	var npc_col = convert_xy_to_row_col(x           , global.maze_grid.cols, global.offset_sprite);
+	var ply_row = convert_xy_to_row_col(obj_player.y, global.maze_grid.rows, global.offset_sprite);
+	var ply_col = convert_xy_to_row_col(obj_player.x, global.maze_grid.cols, global.offset_sprite);
 	
 	if (npc_row == ply_row){
 		steps = abs(obj_player.x - x) / obj_wall.sprite_height;
@@ -148,31 +146,28 @@ function npc_compute_line_of_sight(){
 */
 function npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=distance_manhattan){
 	
-	var rows = array_length(global.maze_grid.rows); // The number of rows in the grid
-	var cols = array_length(global.maze_grid.cols); // The number of cols in the grid
-	
 	// This instances current row pos
 	var row  = convert_xy_to_row_col(y, 
 	                                 global.maze_grid.rows, 
-									 global.maze_grid.offs);
+									 global.offset_sprite);
 	
 	// This instances current col pos
 	var col  = convert_xy_to_row_col(x, 
 	                                 global.maze_grid.cols, 
-									 global.maze_grid.offs);
+									 global.offset_sprite);
 	
 	// The goal [row, col] to find a path to
 	var goal = [convert_xy_to_row_col(goal_y, 
 	                                  global.maze_grid.rows, 
-									  global.maze_grid.offs),
+									  global.offset_sprite),
 				convert_xy_to_row_col(goal_x, 
 				                      global.maze_grid.cols, 
-									  global.maze_grid.offs)];
+									  global.offset_sprite)];
 
 	var g_neighbor = 0;													// The estimated distance from start (g_score) of a neighboring grid pos
-	var len = rows * cols;												// The number of pos in the grid
+	var len = global.rows * global.cols;								// The number of pos in the grid
 	var start = [row, col];												// The starting [row, col] pos
-	var index = row * cols + col;										// The current index in the grid
+	var index = row * global.cols + col;								// The current index in the grid
 	var g_scores = array_create(len, infinity);							// The computed distance from start
 	var f_scores = array_create(len, infinity);							// The computed distance to goal
 	var frontier = array_create(1, [row, col, index, h(start, goal)]);	// The list of next pos to investigate
@@ -199,7 +194,7 @@ function npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=di
 		array_delete(frontier, 0, 1);
 		
 		// Get the moves available from this pos
-		moves = npc_eval_moves(row, col, index, cols);
+		moves = npc_eval_moves(row, col, index);
 		len_moves = array_length(moves);
 		
 		// Investigate each move to see if one is better than our current pos
@@ -234,15 +229,15 @@ function npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=di
 * @arg    {int  } cols  | The number of columns in a row
 * @return {array}       | The rows, columns, and indices of each movement
 */
-function npc_eval_moves(row, col, index, cols){	
+function npc_eval_moves(row, col, index){	
 	var moves = [];
 	
 	if (!global.maze_grid.dirs[index][0]){
-		array_push(moves, [row-1, col  , index - cols]);
+		array_push(moves, [row-1, col  , index - global.cols]);
 	}
 	
 	if (!global.maze_grid.dirs[index][1]){
-		array_push(moves, [row+1, col  , index + cols]);
+		array_push(moves, [row+1, col  , index + global.cols]);
 	}
 	
 	if (!global.maze_grid.dirs[index][2]){
@@ -373,8 +368,8 @@ function npc_path_omniscient(){
 *
 */
 function npc_path_random(){
-	var random_col = random(array_length(global.maze_grid.cols));
-	var random_row = random(array_length(global.maze_grid.rows));
+	var random_col = random(global.cols);
+	var random_row = random(global.rows);
 		
 	self.path = npc_compute_path_astar(x,
 		                               y,
@@ -417,15 +412,14 @@ function npc_reset(){
 *
 */
 function npc_unstick(){
-	var col = convert_xy_to_row_col(x, global.maze_grid.cols, global.maze_grid.offs);
-	var row = convert_xy_to_row_col(y, global.maze_grid.rows, global.maze_grid.offs);
-	var cols = array_length(global.maze_grid.cols);
-	var index = row * cols + col;
+	var col = convert_xy_to_row_col(x, global.maze_grid.cols, global.offset_sprite);
+	var row = convert_xy_to_row_col(y, global.maze_grid.rows, global.offset_sprite);
+	var index = row * global.cols + col;
 	
 	x = global.maze_grid.cols[col];
 	y = global.maze_grid.rows[row];
 	
-	var moves = npc_eval_moves(row, col, index, cols);
+	var moves = npc_eval_moves(row, col, index);
 	
 	if (array_length(moves) > 0){
 		if (moves[0][1] < y){

@@ -33,10 +33,11 @@ if (!self.is_paused){
 	self.veggie_value = self.veggie_value_base * self.player_level;
 	self.veggies_sprite_index = (self.player_level - 1) % array_length(self.veggie_sprites);
 
-	draw_sprite_ext(self.veggie_sprites[self.veggies_sprite_index],
+	var veggie_sprite = self.veggie_sprites[self.veggies_sprite_index];
+	draw_sprite_ext(veggie_sprite,
 					-1,
-					self.banner_offsets_x[0] + 8,
-					self.banner_offsets_y[1] + 4,
+					self.banner_offsets_x[0] + sprite_get_width(veggie_sprite) / 2,
+					self.banner_offsets_y[1] + sprite_get_height(veggie_sprite) / 2,
 					self.banner_veggie_scale,
 					self.banner_veggie_scale,
 					0,

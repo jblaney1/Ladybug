@@ -6,88 +6,64 @@
 *
 *
 * Functions:
-* - array_sum(input_array)
-* - compute_offset_sections(section, width_total, origin=0)
 * - 
 *
 * Dependencies
 *
 */
 
-/*
-*
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
-*/
-function check_for_wall(xpos, ypos){
-	return position_meeting(xpos, ypos, obj_wall);
-}
 
-
-/*
+/**
+* Creates a random vegetable following the provided setup rules (struct) regarding reserved positions and with the specified optional properties (options_struct).
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg {array    } sprites        | The struct
+* @arg {string   } instance_layer | The struct of options to create the veggie with 
+* @arg {int,array} reserved_pos   | Positions to avoid creating the new object at
 */
-function generate_random_veggie(items_struct){
-	var max_value = items_struct.rows * items_struct.cols;
-	var position = irandom(max_value);
-	var sprite = irandom(array_length(items_struct.veggie_sprites)-1);
+function generate_random_item(sprites, instance_layer, reserved_pos){
+	var max_value = global.rows * global.cols;
+	var pos = irandom(max_value);
+	var sprite = sprites[irandom(array_length(sprites)-1)];
+	var pos_xy = convert_pos_to_xy(pos, global.offset_sprite);
+	var reserve_check = (typeof(reserved_pos) == "array") ? array_contains : check_equal;
 	
-	while(items_struct.reserved_positions[1] == position){
-		position = irandom(max_value);
+	while(reserve_check(reserved_pos, pos) || position_meeting(pos_xy[0], pos_xy[1], obj_item)){
+		pos = irandom(max_value);
+		pos_xy = convert_pos_to_xy(pos, global.offset_sprite);
 	}
 	
-	var offset_x = (position % items_struct.rows) * items_struct.offset_sprite;
-	var offset_y = floor(position / items_struct.cols) * items_struct.offset_sprite;
-	
-	return instance_create_layer(items_struct.origin_x + offset_x, 
-								 items_struct.origin_y + offset_y, 
-								 "Instances_game", 
-								 obj_item, 
-								 {sprite_index:	items_struct.veggie_sprites[sprite],
-								  image_alpha:	items_struct.veggie_image_alpha
-								  });
+	return instance_generate_grid(obj_item,
+	                              pos,
+								  global.offset_sprite,
+								  global.grid_origin_x,
+								  global.grid_origin_y,
+								  instance_layer,
+								  {sprite_index: sprite});
 }
 
 
-/*
+/**
+* Computes the number of items (aphids, letters, hearts, skulls, minus reserved pos) that are in the maze at the start of the game.
 *
-* 
-*
-* inputs:
-* -
-* outputs:
-* -
+* @arg    {int } difficulty | The difficulty setting for the current game
+* @return {real}            | The total number of items in the maze
 */
-function get_item_count(pc_struct){
-	return (pc_struct.rows * pc_struct.cols) - pc_struct.difficulty - 4;
+function get_item_count_classic(difficulty){
+	return (global.rows * global.cols) - difficulty - 4;
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_boarder(maze_struct){	
+function setup_boarder(struct){	
 	var offset_hor = sprite_get_width(sprite_wall_classic);
 	var offset_ver = sprite_get_height(sprite_wall_classic);
 	
-	var height = maze_struct.boarder_offset_bot - maze_struct.boarder_offset_top;
-	var width = maze_struct.boarder_offset_right - maze_struct.boarder_offset_left + offset_hor;
+	var height = struct.boarder_offset_bot - struct.boarder_offset_top;
+	var width = struct.boarder_offset_right - struct.boarder_offset_left + offset_hor;
 	
 	var boarder_count_hor = round(width / offset_hor);
 	var boarder_count_ver = floor(height / offset_ver);
@@ -99,16 +75,16 @@ function setup_boarder(maze_struct){
 	
 	// Setup Boarder
 	for (var i = 0; i < boarder_count_hor; i++){
-		top[i] = instance_create_layer(maze_struct.origin_x + (i * offset_hor),
-									   maze_struct.origin_y + maze_struct.boarder_offset_top,
-									   "Instances_game",
+		top[i] = instance_create_layer(global.maze_origin_x + (i * offset_hor),
+									   global.maze_origin_y + struct.boarder_offset_top,
+									   struct.instance_layer,
 									   obj_wall,
 									   {sprite_index: sprite_wall_classic
 										});
 										   
-		bot[i] = instance_create_layer(maze_struct.origin_x + (i * offset_hor),
-									   maze_struct.origin_y + maze_struct.boarder_offset_bot,
-									   "Instances_game",
+		bot[i] = instance_create_layer(global.maze_origin_x + (i * offset_hor),
+									   global.maze_origin_y + struct.boarder_offset_bot,
+									   struct.instance_layer,
 									   obj_wall,
 									   {sprite_index: sprite_wall_classic
 										});
@@ -116,16 +92,16 @@ function setup_boarder(maze_struct){
 	
 	for (var i = 0; i < boarder_count_ver; i++){
 		var j = i + 1;
-		left[i] = instance_create_layer(maze_struct.origin_x + maze_struct.boarder_offset_left,
-										maze_struct.origin_y + (j * offset_ver),
-										"Instances_game",
+		left[i] = instance_create_layer(global.maze_origin_x + struct.boarder_offset_left,
+										global.maze_origin_y + (j * offset_ver),
+										struct.instance_layer,
 										obj_wall,
 										{sprite_index: sprite_wall_classic
 										 });
 										   
-		right[i] = instance_create_layer(maze_struct.origin_x + maze_struct.boarder_offset_right,
-										 maze_struct.origin_y + (j * offset_ver),
-										 "Instances_game",
+		right[i] = instance_create_layer(global.maze_origin_x + struct.boarder_offset_right,
+										 global.maze_origin_y + (j * offset_ver),
+										 struct.instance_layer,
 										 obj_wall,
 										 {sprite_index: sprite_wall_classic
 										  });
@@ -135,25 +111,21 @@ function setup_boarder(maze_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_event_harvest(player_struct, env, maze_struct, pc_struct){
+function setup_event_harvest(veggie_count, veggie_sprites, player_struct, env, pc_struct){
 	instances_operate_array(env.npc, instance_destroy);
 	instances_operate_array(player_struct.gates, instance_destroy);
 	instances_operate_array(player_struct.items, instance_destroy);
 	instances_operate_array(player_struct.aphids, instance_destroy);
-	player_struct.gates = setup_gate_flaps(maze_struct);
+	player_struct.gates = setup_walls_gate_flaps_classic(pc_struct);
 	
-	var veggies = array_create(self.harvest_veggie_start);
-	for (var i = 0; i < self.harvest_veggie_start; i++){
-		veggies[i] = generate_random_veggie(self.items_struct);
+	var veggies = array_create(veggie_count);
+	for (var i = 0; i < veggie_count; i++){
+		veggies[i] = generate_random_item(veggie_sprites, pc_struct.instance_layer, pc_struct.pos);
 	}
 	
 	timer_reset(env.timer);
@@ -165,74 +137,61 @@ function setup_event_harvest(player_struct, env, maze_struct, pc_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_items_classic(items_struct){
-	var item_positions = setup_reserved_positions(items_struct);
+function setup_items_classic(struct){
+	var item_pos = setup_reserved_pos(struct);
 	
 	return {
-		aphids: setup_items_aphids(items_struct, item_positions),
-		items:  setup_items_powerups_classic(items_struct, item_positions)
+		aphids: setup_items_aphids(struct, item_pos),
+		items:  setup_items_powerups_classic(struct, item_pos)
 	};
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_items_aphids(items_struct, item_positions){
+function setup_items_aphids(struct, item_pos){
 	var k, m, offset_x, offset_y;
-	var reserved_positions = array_concat(items_struct.reserved_positions, item_positions);
-	var instances_aphids = array_create((items_struct.rows * items_struct.cols) - array_length(reserved_positions));
+	var reserved_pos = array_concat(struct.reserved_pos, item_pos);
+	var pos_count = global.rows * global.cols;
+	var instances = array_create(pos_count - array_length(reserved_pos));
+	var options = {sprite_index: sprite_aphid};
+	var i = 0, j = 0;
 	
-	k = 0;
-	m = 0;
-	for (var i = 0; i < items_struct.rows; i++){
-		offset_y = i * items_struct.offset_sprite;
-		for (var j = 0; j < items_struct.cols; j++){
-			if (!array_contains(reserved_positions, k)){
-				offset_x = j * items_struct.offset_sprite;
-				instances_aphids[m] = instance_create_layer(items_struct.origin_x + offset_x, 
-															items_struct.origin_y + offset_y, 
-															"Instances_game", 
-															obj_item, 
-															{sprite_index: sprite_aphid});
-				m += 1;
-			}
-			k += 1;
+	while ( i < pos_count){
+		if (!array_contains(reserved_pos, i)){
+			instances[j] = instance_generate_grid(obj_item,
+			                                      i,
+												  global.offset_sprite,
+												  global.grid_origin_x,
+												  global.grid_origin_y,
+												  struct.instance_layer,
+												  options);
+			j++;
 		}
+		i++;
 	}
 	
-	return instances_aphids;
+	return instances;
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_items_powerups_classic(items_struct, item_positions){
+function setup_items_powerups_classic(struct, item_pos){
 	var offset_x, offset_y;
-	var items = array_create(items_struct.powerup_count + items_struct.difficulty, sprite_skull);
-	var instances_items = array_create(items_struct.powerup_count + items_struct.difficulty);
+	var items = array_create(struct.powerup_count + struct.difficulty, sprite_skull);
+	var instances_items = array_create(struct.powerup_count + struct.difficulty);
 	
 	var items_harvest = [
 		sprite_item_H,
@@ -261,198 +220,165 @@ function setup_items_powerups_classic(items_struct, item_positions){
 	items[4] = items_extra[irandom(array_length(items_extra)-1)];
 	items[5] = items_shared[irandom(array_length(items_shared)-1)];
 	
-	for (var i = 0; i < array_length(item_positions); i++){
-		offset_x = (item_positions[i] % items_struct.rows) * items_struct.offset_sprite;
-		offset_y = floor(item_positions[i] / items_struct.cols) * items_struct.offset_sprite;
-		
-		instances_items[i] = instance_create_layer(items_struct.origin_x + offset_x, 
-												   items_struct.origin_y + offset_y, 
-												   "Instances_game", 
-												   obj_item,
-												   {sprite_index: items[i]});
+	var len = array_length(item_pos);
+	for (var i = 0; i < len; i++){												   
+		instances_items[i] = instance_generate_grid(obj_item,
+		                                            item_pos[i],
+													global.offset_sprite,
+													global.grid_origin_x,
+													global.grid_origin_y,
+													struct.instance_layer,
+													{sprite_index: items[i]});
 	}
 	
 	return instances_items;
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_items_veggie(items_struct){
-	var offset_x = (items_struct.reserved_positions[0] % items_struct.rows) * items_struct.offset_sprite;
-	var offset_y = floor(items_struct.reserved_positions[0] / items_struct.cols) * items_struct.offset_sprite;
+function setup_items_veggie(struct){
 	
-	return instance_create_layer(items_struct.origin_x + offset_x, 
-								 items_struct.origin_y + offset_y, 
-								 "Instances_game", 
-								 obj_item, 
-								 {sprite_index: items_struct.veggie_sprites[0],
-								  image_alpha:	items_struct.veggie_image_alpha
-								  });	
+	var options = {sprite_index: struct.veggie_sprites[0],
+				   image_alpha:  struct.veggie_image_alpha
+				   };
+	
+	return instance_generate_grid(obj_item,
+	                              struct.reserved_pos[0],
+								  global.offset_sprite,
+								  global.grid_origin_x,
+								  global.grid_origin_y,
+								  struct.instance_layer,
+								  options);
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_maze_classic(maze_struct){
-	var instances_walls  = array_concat(setup_boarder(maze_struct),
-										setup_walls_gate_pins(maze_struct),
-										setup_walls_vertical(maze_struct),
-										setup_walls_horizontal(maze_struct));
+function setup_maze_classic(struct){
+	var instances_walls  = array_concat(setup_boarder(struct),
+										setup_walls_gate_pins(struct.gate_pop_pos, struct.instance_layer),
+										setup_walls_vertical(struct.pop_pos_v),
+										setup_walls_horizontal(struct.pop_pos_h));
 	
 	return instances_walls
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_npc_chaser(npc_struct){
+function setup_npc_chaser(struct){
 	
-	var offset_x = (npc_struct.position % npc_struct.rows) * npc_struct.offset_sprite;
-	var offset_y = floor(npc_struct.position / npc_struct.cols) * npc_struct.offset_sprite;
-	
-	var npc_level = npc_struct.player_level - 1;
-	var count_npc_chaser_speeds = array_length(npc_struct.npc_chaser_speeds) - 1;
-	var count_npc_chaser_sprites = array_length(npc_struct.npc_chaser_sprites) - 1;
+	var npc_level = struct.player_level - 1;
+	var count_npc_chaser_speeds = array_length(struct.npc_chaser_speeds) - 1;
+	var count_npc_chaser_sprites = array_length(struct.npc_chaser_sprites) - 1;
 	
 	var index_speed = (npc_level < count_npc_chaser_speeds) ? npc_level : count_npc_chaser_speeds;
 	var index_sprite = (npc_level < count_npc_chaser_sprites) ? npc_level : count_npc_chaser_sprites;
+								  
+	var options = {sprite_index:		struct.npc_chaser_sprites[index_sprite],
+				   npc_speed:			struct.npc_chaser_speeds[index_speed],
+				   difficulty:			min(npc_level, array_length(struct.path_prob)-1),
+				   aggro_dist:			struct.aggro_dist,
+				   follow_path_prob:	struct.path_prob,
+				   moveable:			struct.moveable,
+				   move_func:			struct.move_func,
+				   path_func:			struct.path_func,
+				   game_control_obj:	struct.game_control_obj
+				   }							  
 	
-	var npc_start_x = npc_struct.origin_x + offset_x;
-	var npc_start_y = npc_struct.origin_y + offset_y;
-	
-	return instance_create_layer(npc_start_x, 
-								 npc_start_y, 
-								 "Instances_game", 
-								 obj_npc_chaser, 
-								 {start_x:			npc_start_x,
-								  start_y:			npc_start_y,
-								  origin_x:			npc_struct.origin_x,
-								  origin_y:			npc_struct.origin_y,
-								  sprite_index:		npc_struct.npc_chaser_sprites[index_sprite],
-								  npc_speed:		npc_struct.npc_chaser_speeds[index_speed],
-								  difficulty:		min(npc_level, array_length(npc_struct.path_prob)-1),
-								  aggro_dist:		npc_struct.aggro_dist,
-								  follow_path_prob:	npc_struct.path_prob,
-								  moveable:			npc_struct.moveable,
-								  move_func:		npc_struct.move_func,
-								  path_func:		npc_struct.path_func,
-								  game_control_obj:	npc_struct.game_control_obj
-								  });
+	return instance_generate_grid(obj_npc_chaser,
+	                              struct.pos,
+								  global.offset_sprite,
+								  global.grid_origin_x,
+								  global.grid_origin_y,
+								  struct.instance_layer,
+								  options);
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_player(pc_struct){
+function setup_player_classic(struct){
 	
-	var offset_x = (pc_struct.position % pc_struct.rows) * pc_struct.offset_sprite;
-	var offset_y = floor(pc_struct.position / pc_struct.cols) * pc_struct.offset_sprite;
+	var options = {env:					struct.env,
+				   rail_curve:			struct.rail_curve,	
+				   player_speed:		struct.player_speed,
+				   sprite_index:		struct.player_sprite,
+				   offset_wall:			struct.offset_wall,
+				   count_items:			struct.item_count_func(struct.difficulty),
+				   player_lives:		4 -	struct.difficulty,
+				   player_multipliers:	struct.player_multipliers,
+				   game_control_obj:	struct.game_control_obj,
+				   objective_func:		struct.objective_func,
+				   npc_interact_func:	struct.npc_interact_func,
+				   veg_interact_func:	struct.veg_interact_func,
+				   item_interact_func:	struct.item_interact_func,
+				   move_func:			struct.player_move_func,
+				   actions_func:		struct.player_action_funcs
+				   }
 	
-	var pc_start_x = pc_struct.origin_x + offset_x;
-	var pc_start_y = pc_struct.origin_y + offset_y;
-	
-	return instance_create_layer(pc_start_x, 
-								 pc_start_y, 
-								 "Instances_game", 
-								 obj_player, 
-								 {start_x:				pc_start_x,
-								  start_y:				pc_start_y,
-								  env:					pc_struct.env,
-								  origin_x:				pc_struct.origin_x,
-								  origin_y:				pc_struct.origin_y,
-								  rail_curve:			pc_struct.rail_curve,	
-								  player_speed:			pc_struct.player_speed,
-								  sprite_index:			pc_struct.player_sprite,
-								  offset_wall:			pc_struct.offset_wall,
-								  offset_sprite:		pc_struct.offset_sprite,
-								  count_items:			get_item_count(pc_struct),
-								  player_lives:			4 -	pc_struct.difficulty,
-								  player_multipliers:	pc_struct.player_multipliers,
-								  game_control_obj:		pc_struct.game_control_obj,
-								  objective_func:		pc_struct.objective_func,
-								  npc_interact_func:	pc_struct.npc_interact_func,
-								  veg_interact_func:	pc_struct.veg_interact_func,
-								  item_interact_func:	pc_struct.item_interact_func,
-								  move_func:			pc_struct.player_move_func,
-								  actions_func:			pc_struct.player_action_funcs
-								  });
+	return instance_generate_grid(obj_player,
+	                              struct.pos,
+								  global.offset_sprite,
+								  global.grid_origin_x,
+								  global.grid_origin_y,
+								  struct.instance_layer,
+								  options);
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_reserved_positions(items_struct){
-	var position = 0;
-	var max_value = items_struct.rows * items_struct.cols;
+function setup_reserved_pos(struct){
+	var pos = 0;
+	var max_value = global.rows * global.cols;
 	
-	var item_positions = array_create(items_struct.powerup_count + items_struct.difficulty, max_value);	
-	for (var i = 0; i < array_length(item_positions); i++){
-		position = irandom(max_value);
-		while(array_contains(items_struct.reserved_positions, position) || array_contains(item_positions, position)){
-			position = irandom(max_value);
+	var reserved_pos = array_create(struct.powerup_count + struct.difficulty, max_value);	
+	var len = array_length(reserved_pos)
+	
+	for (var i = 0; i < len; i++){
+		pos = irandom(max_value);
+		while(array_contains(struct.reserved_pos, pos) || array_contains(reserved_pos, pos)){
+			pos = irandom(max_value);
 		}
-		item_positions[i] = position;
+		reserved_pos[i] = pos;
 	}
 	
-	return item_positions;
+	return reserved_pos;
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_timer(timer_struct){
-	var i, position, sprite, angle, offset_x, offset_y;
+function setup_timer_classic(struct){
+	var i, pos, sprite, angle, offset_x, offset_y;
 	var turns = 0;
-	var count_timers = 2*timer_struct.rows + 2*timer_struct.cols;
-	var offset_start = ceil(timer_struct.rows/2);
+	var count_timers = 2*struct.rows + 2*struct.cols;
+	var offset_start = ceil(struct.rows/2);
 	var instances_timer = array_create(count_timers);
 	
 	for (i = offset_start; i < offset_start+count_timers; i++){
-		position = (turns % 2) ? i % timer_struct.rows : i % timer_struct.cols;
-		sprite = (position == 0) ? sprite_timer_corner : sprite_timer_straight;
+		pos = (turns % 2) ? i % struct.rows : i % struct.cols;
+		sprite = (pos == 0) ? sprite_timer_corner : sprite_timer_straight;
 		
 		if (sprite == sprite_timer_corner){
 			turns += 1;
@@ -461,23 +387,23 @@ function setup_timer(timer_struct){
 		switch (turns){
 			case 1: // Right side
 				angle = 270;
-				offset_x = timer_struct.offset_right;
-				offset_y = timer_struct.offset_top + (timer_struct.offset_sprite * position);
+				offset_x = struct.offset_right;
+				offset_y = struct.offset_top + (struct.offset_sprite * pos);
 				break;
 			case 2: // Bottom
 				angle = 180;
-				offset_x = timer_struct.offset_right - (timer_struct.offset_sprite * position);
-				offset_y = timer_struct.offset_bot;
+				offset_x = struct.offset_right - (struct.offset_sprite * pos);
+				offset_y = struct.offset_bot;
 				break;
 			case 3: // Left
 				angle = 90;
-				offset_x = timer_struct.offset_left;
-				offset_y = timer_struct.offset_bot - (timer_struct.offset_sprite * position);
+				offset_x = struct.offset_left;
+				offset_y = struct.offset_bot - (struct.offset_sprite * pos);
 				break;
 			default: // Top
 				angle = 0;
-				offset_x = timer_struct.offset_sprite * position;
-				offset_y = timer_struct.offset_top;
+				offset_x = struct.offset_sprite * pos;
+				offset_y = struct.offset_top;
 				break;
 		}
 		
@@ -485,9 +411,9 @@ function setup_timer(timer_struct){
 																offset_y, 
 																"Instances_timer", 
 																obj_timer, 
-																{sprite_index:			sprite,
-																 image_angle:			angle,
-																 game_control_obj:	timer_struct.game_control_obj
+																{sprite_index:		sprite,
+																 image_angle:		angle,
+																 game_control_obj:	struct.game_control_obj
 																 });
 	}
 	
@@ -495,34 +421,26 @@ function setup_timer(timer_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_trackers_classic(tracker_struct){	
+function setup_trackers_classic(struct){	
 	return {
-		harvest:	setup_tracker_harvest(tracker_struct), 
-		extra:		setup_tracker_extra(tracker_struct), 
-		multiplier: setup_tracker_multiplier(tracker_struct)
+		harvest:	setup_tracker_harvest(struct), 
+		extra:		setup_tracker_extra(struct), 
+		multiplier: setup_tracker_multiplier(struct)
 	};
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_tracker_extra(tracker_struct){
+function setup_tracker_extra(struct){
 	var offset_x;
 	var extra = [
 		sprite_letter_E,
@@ -534,10 +452,11 @@ function setup_tracker_extra(tracker_struct){
 	
 	var instances_extra = array_create(array_length(extra)); 
 	
-	for (var i = 0; i < array_length(extra); i++){
-		offset_x = tracker_struct.offset_x * i + tracker_struct.offset_mid;
+	var len = array_length(extra);
+	for (var i = 0; i < len; i++){
+		offset_x = struct.offset_x * i + struct.offset_mid;
 		instances_extra[i] = instance_create_layer(offset_x, 
-												   tracker_struct.offset_y, 
+												   struct.offset_y, 
 												   "Instances_banner", 
 												   obj_item, 
 												   {sprite_index:	extra[i],
@@ -549,14 +468,10 @@ function setup_tracker_extra(tracker_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
 function setup_tracker_harvest(tracker_struct){
 	var offset_x;
@@ -572,7 +487,8 @@ function setup_tracker_harvest(tracker_struct){
 	
 	var instances_harvest = array_create(array_length(harvest));
 	
-	for (var i = 0; i < array_length(harvest); i++){
+	var len = array_length(harvest);
+	for (var i = 0; i < len; i++){
 		offset_x = tracker_struct.offset_x * i + tracker_struct.offset_left;
 		instances_harvest[i] = instance_create_layer(offset_x, 
 													 tracker_struct.offset_y, 
@@ -587,14 +503,10 @@ function setup_tracker_harvest(tracker_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
 function setup_tracker_multiplier(tracker_struct){
 	var offset_x;
@@ -610,7 +522,8 @@ function setup_tracker_multiplier(tracker_struct){
 	var instances_multiplier = array_create(array_length(multiplier));
 	
 	var multiplier_offset = -16;
-	for (var i = 0; i < array_length(multiplier); i++){
+	var len = array_length(multiplier);
+	for (var i = 0; i < len; i++){
 		if ((i+1) % 2 == 1){
 			multiplier_offset += 16;
 		}
@@ -628,155 +541,130 @@ function setup_tracker_multiplier(tracker_struct){
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_walls_horizontal(maze_struct){
-	var row, col, offset_x, offset_y, pos_x, pos_y;
-	var offset_col = maze_struct.cols - 1;
+function setup_walls_horizontal(populator){
+	var row, col, pos_x, pos_y, offset_x, offset_y;
+	var offset_col = global.cols - 1;
 	var width = sprite_get_width(sprite_wall_classic);
 	var section_count = round(sprite_get_width(sprite_ladybug) / width) + 2;
-	var horizontal_walls = array_create(array_length(maze_struct.populator_h) * section_count);
 	
-	for (var i = 0; i < array_length(maze_struct.populator_h); i++){
-		col = maze_struct.populator_h[i] % offset_col;
-		row = floor(maze_struct.populator_h[i] / offset_col);
+	var options = {sprite_index:	sprite_wall_classic,
+				   solid:			true
+				   };
+	
+	var len = array_length(populator);
+	var walls = array_create(len * section_count);
+	
+	for (var i = 0; i < len; i++){
+		col = populator[i] % offset_col;
+		row = floor(populator[i] / offset_col);
 		
-		offset_y = maze_struct.offset_sprite * row;
-		offset_x = maze_struct.offset_sprite * col;
+		offset_y = global.offset_sprite * row;
+		offset_x = global.offset_sprite * col;
 		
 		for (var j = 0; j < section_count; j++){
-			pos_x = maze_struct.origin_x + offset_x;
-			pos_y = maze_struct.origin_y + maze_struct.offset_sprite + offset_y;
+			pos_x = global.maze_origin_x + offset_x;
+			pos_y = global.maze_origin_y + global.offset_sprite + offset_y;
 			if (instance_place(pos_x, pos_y, obj_wall) == noone){
-				horizontal_walls[i * section_count + j] = instance_create_layer(pos_x, 
-																				pos_y, 
-																				"Instances_game", 
-																				obj_wall, 
-																				{sprite_index:	sprite_wall_classic,
-																				 solid:			true
-																				 });
+				walls[i * section_count + j] = instance_create_layer(pos_x, 
+																	 pos_y, 
+																	 "Instances_game", 
+																	 obj_wall, 
+																	 options);
 			}
 			offset_x += width;
 		}
 	}
 	
-	return horizontal_walls;
+	return walls;
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_walls_gate_flaps(maze_struct){
-	var k, offset_x, offset_y;
+function setup_walls_gate_flaps(populator_pos, populator_dir, instance_layer, move_func){
 	
-	var positions_gates = array_create((maze_struct.rows - 1) * (maze_struct.cols - 1), 0);
-	var instances_gates = array_create(array_length(maze_struct.populator_g));
+	var len = array_length(populator_pos);
+	var instances = array_create(len);
 	
-	for (var i = 0; i < array_length(maze_struct.populator_g); i++){
-		positions_gates[maze_struct.populator_g[i]] = 1;
+	for (var i = 0; i < len; i++){
+		instances[i] = instance_generate_grid(obj_wall,
+		                                      populator_pos[i],
+											  global.offset_sprite,
+											  global.maze_origin_x + sprite_get_width(sprite_wall_classic) / 2,
+											  global.maze_origin_y + sprite_get_height(sprite_wall_classic) / 2,
+											  instance_layer,
+											  {moveable:		true,
+											   sprite_index:	sprite_gate_flap,
+											   image_angle:		populator_dir[i],
+											   move_func:		move_func
+											   });	
 	}
 	
-	k = 0;
-	for (var i = 0; i < maze_struct.rows - 1; i++){
-		offset_y = i * maze_struct.offset_sprite;
-		for (var j = 0; j < maze_struct.cols - 1; j++){
-			if (positions_gates[i * (maze_struct.rows - 1) + j] == 1){
-				offset_x = (j + 1) * maze_struct.offset_sprite;
-				instances_gates[k] = instance_create_layer(maze_struct.gate_origin_x + offset_x, 
-														   maze_struct.gate_origin_y + offset_y, 
-														   "Instances_game", 
-														   obj_wall, 
-														   {moveable:		true,
-															sprite_index:	sprite_gate_flap,
-															image_angle:	maze_struct.populator_g_spin[k],
-															move_func:		maze_struct.gate_move_func
-															});
-				k += 1;
-			}
-		}
-	}
-	
-	return instances_gates;
+	return instances;
 }
 
 
-/*
+/**
 *
-* 
 *
-* inputs:
-* -
-* outputs:
-* -
 */
-function setup_walls_gate_pins(maze_struct){
-	var offset_x, offset_y;
-	
-	var positions_gates = array_create((maze_struct.rows - 1) * (maze_struct.cols - 1), 0);
-	var instances_gate_pins = array_create(array_length(positions_gates));
-	
-	for (var i = 0; i < array_length(maze_struct.populator_g); i++){
-		positions_gates[maze_struct.populator_g[i]] = 1;
-	}
-	
-	for (var i = 0; i < maze_struct.rows - 1; i++){
-		offset_y = i * maze_struct.offset_sprite;
-		for (var j = 0; j < maze_struct.cols - 1; j++){
-			if (positions_gates[i * (maze_struct.rows - 1) + j] == 1){
-				offset_x = (j + 1) * maze_struct.offset_sprite;
-				instances_gate_pins[i] = instance_create_layer(maze_struct.gate_origin_x + offset_x, 
-															   maze_struct.gate_origin_y + offset_y, 
-															   "Instances_game", 
-															   obj_wall, 
-															   {sprite_index:	sprite_gate_pin});
-			}
-		}
-	}
-	
-	return instances_gate_pins;
+function setup_walls_gate_flaps_classic(struct){
+	return setup_walls_gate_flaps(struct.gate_pop_pos, 
+	                              struct.gate_pop_dir,
+								  struct.instance_layer,
+								  struct.gate_move_func);	
 }
 
 
-/*
-*
+/**
 * 
 *
-* inputs:
-* -
-* outputs:
-* -
+* @arg {} |
 */
-function setup_walls_vertical(maze_struct){
+function setup_walls_gate_pins(populator, instance_layer){							
+	var options = {sprite_index:	sprite_gate_pin};
+	
+	return instance_generate_grid(obj_wall,
+	                              populator,
+								  global.offset_sprite,
+								  global.maze_origin_x + sprite_get_width(sprite_wall_classic) / 2,
+								  global.maze_origin_y + sprite_get_height(sprite_wall_classic) / 2,
+								  instance_layer,
+								  options);
+}
+
+
+/**
+* 
+*
+* @arg {} |
+*/
+function setup_walls_vertical(populator){
 	var row, col, offset, offset_x, offset_y, pos_x, pos_y;
-	var offset_col = maze_struct.cols - 1;
+	var offset_col = global.cols - 1;
 	var height = sprite_get_height(sprite_wall_classic);
 	var section_count = round(sprite_get_height(sprite_ladybug) / height) + 2;
-	var vertical_walls = array_create(array_length(maze_struct.populator_v) * section_count);
+	var len = array_length(populator);
+	var vertical_walls = array_create(len * section_count);
 	
-	for (var i = 0; i < array_length(maze_struct.populator_v); i++){
-		col = maze_struct.populator_v[i] % offset_col + 1;
-		row = floor(maze_struct.populator_v[i] / offset_col);
+	for (var i = 0; i < len; i++){
+		col = populator[i] % offset_col + 1;
+		row = floor(populator[i] / offset_col);
 		
-		offset_y = maze_struct.offset_sprite * row;
-		offset_x = maze_struct.offset_sprite * col;
+		offset_y = global.offset_sprite * row;
+		offset_x = global.offset_sprite * col;
 		
 		for (var j = 0; j < section_count; j++){
-			pos_x = maze_struct.origin_x + offset_x;
-			pos_y = maze_struct.origin_y + offset_y;
+			pos_x = global.maze_origin_x + offset_x;
+			pos_y = global.maze_origin_y + offset_y;
 			if (instance_place(pos_x, pos_y, obj_wall) == noone){
 				vertical_walls[i * section_count + j] = instance_create_layer(pos_x,
 																			  pos_y,

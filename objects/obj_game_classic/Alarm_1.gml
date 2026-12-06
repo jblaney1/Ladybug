@@ -2,9 +2,10 @@
 if (self.players[self.player_index].player.harvest){
 	if (self.harvest_timer == self.harvest_collect_delay){
 		self.harvest_timer--;
-		self.harvest_veggies = setup_event_harvest(self.players[self.player_index], 
+		self.harvest_veggies = setup_event_harvest(self.harvest_veggie_start,
+		                                           self.veggie_sprites,
+		                                           self.players[self.player_index], 
 												   self.env, 
-												   self.maze_struct, 
 												   self.pc_struct);
 	}
 	else if (array_length(self.harvest_veggies) < self.harvest_veggie_count){

@@ -1,3 +1,6 @@
+self.start_x = x;
+self.start_y = y;
+
 self.alarm[0] = 1;
 self.stuck = false;
 self.path = array_create(0);

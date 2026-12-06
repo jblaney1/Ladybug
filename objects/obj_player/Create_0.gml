@@ -1,3 +1,6 @@
+self.start_x = x;
+self.start_y = y;
+
 self.player_multiplier_index = 0;
 
 self.player_harvest = array_create(7, 0);

@@ -33,21 +33,21 @@
 function move(step_x, step_y, move_speed, num_checks, collision_func){
 	
 	if (step_y != 0){
-		var eval_rail_x = move_eval_rail(self.origin_x,
-										 self.offset_sprite,
+		var eval_rail_x = move_eval_rail(global.grid_origin_x,
+										 global.offset_sprite,
 										 x,
 										 self.rail_curve);
 									
-		x = (eval_rail_x.on_rail) ? x : eval_rail_x.position;
+		x = (eval_rail_x.on_rail) ? x : eval_rail_x.pos;
 	}
 	
 	if (step_x != 0){
-		var eval_rail_y = move_eval_rail(self.origin_y,
-										 self.offset_sprite,
+		var eval_rail_y = move_eval_rail(global.grid_origin_y,
+										 global.offset_sprite,
 										 y,
 										 self.rail_curve);
 									
-		y = (eval_rail_y.on_rail) ? y : eval_rail_y.position;
+		y = (eval_rail_y.on_rail) ? y : eval_rail_y.pos;
 	}
 	
 	var movement = move_collision_check(collision_func, x, y, step_x, step_y, num_checks);
@@ -138,7 +138,7 @@ function move_eval_rail(origin, rail_offset, pos, curve){
 	
 	return {
 		on_rail:	new_rail,
-		position:	new_pos
+		pos:		new_pos
 	};
 }
 

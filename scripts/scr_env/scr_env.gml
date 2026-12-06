@@ -34,18 +34,19 @@ function grid_eval_acts_classic(col, row){
 
 
 /**
-* Uses the check_for_wall function to evaluate if a wall is either up, down, left, or right (by a specified offset) of the current row/col position.
+* Uses the place_meeting(x, y, obj) function to evaluate if a wall is either up, down, left, or right (by a specified offset) of the current row/col position.
 *
-* @arg    {int } row    | The y pos to check represented as a row index
-* @arg    {int } col    | The x pos to check represented as a col index
+* @arg    {int } pos_x  | The y pos to check represented as a row index
+* @arg    {int } pos_y  | The x pos to check represented as a col index
 * @arg    {real} offset | The distance to check for a wall at
+* @arg    {obj } obj    | The object to check for, default is obj_wall
 * @return {array}       | One boolean for each dir, with true representing a wall.
 */
-function grid_eval_walls(row, col, offset){
-	return [check_for_wall(col, row - offset),	// Wall Up?
-			check_for_wall(col, row + offset),	// Wall Down?
-			check_for_wall(col - offset, row),	// Wall Left?
-			check_for_wall(col + offset, row)];	// Wall Right?
+function grid_eval_walls(pos_x, pos_y, offset, obj=obj_wall){
+	return [position_meeting(pos_x         , pos_y - offset, obj),		// Wall Up?
+			position_meeting(pos_x         , pos_y + offset, obj),		// Wall Down?
+			position_meeting(pos_x - offset, pos_y         , obj),		// Wall Left?
+			position_meeting(pos_x + offset, pos_y         , obj)];	// Wall Right?
 }
 
 
@@ -68,58 +69,50 @@ function grid_update_acts(){
 */
 function grid_update_dirs_gate(grid, gate_x, gate_y){
 
-	var rows = array_length(grid.rows);
-	var cols = array_length(grid.cols);
-	var row = convert_xy_to_row_col(gate_y - grid.offs, grid.rows, grid.offs);
-	var col = convert_xy_to_row_col(gate_x - grid.offs, grid.cols, grid.offs);
+	var grid_offset = global.offset_sprite / 2;
+	var row = convert_xy_to_row_col(gate_y - grid_offset, grid.rows, global.offset_sprite);
+	var col = convert_xy_to_row_col(gate_x - grid_offset, grid.cols, global.offset_sprite);
 	
-	var index = row * cols + col;
-	grid.dirs[index           ]	= grid_eval_walls(grid.rows[row  ], grid.cols[col  ], grid.offs);
-	grid.dirs[index + 1       ]	= grid_eval_walls(grid.rows[row  ], grid.cols[col+1], grid.offs);
-	grid.dirs[index + cols    ] = grid_eval_walls(grid.rows[row+1], grid.cols[col  ], grid.offs);
-	grid.dirs[index + cols + 1]	= grid_eval_walls(grid.rows[row+1], grid.cols[col+1], grid.offs);
+	var index = row * global.cols + col;
+	grid.dirs[index                  ] = grid_eval_walls(grid.cols[col  ], grid.rows[row  ], grid_offset);
+	grid.dirs[index + 1              ] = grid_eval_walls(grid.cols[col  ], grid.rows[row+1], grid_offset);
+	grid.dirs[index + global.cols    ] = grid_eval_walls(grid.cols[col+1], grid.rows[row  ], grid_offset);
+	grid.dirs[index + global.cols + 1] = grid_eval_walls(grid.cols[col+1], grid.rows[row+1], grid_offset);
 }
 
 
 /**
 * Populates the grid structure with available NPC actions, wall positions, row positions, column positions, and  the offset from a grid center to the walls surrounding the position.
 *
-* @arg    {struct} maze_struct | The maze to construct a grid for
-* @return {struct} grid        | The constructed grid for this maze
+* @arg    {struct} struct | The maze to construct a grid for
+* @return {struct} grid   | The constructed grid for this maze
 */
-function maze_build_grid(maze_struct){
-	var row, col;
-	var grid_dir = array_create(4, 0);
+function maze_build_grid(struct){
 	var grid = {
-		acts: array_create(maze_struct.count_actions, 0),				// Special NPC actions allowed in specific squares
-		dirs: array_create(maze_struct.rows * maze_struct.cols, []),	// SoA with each array representing the walls around that pos
-		rows: array_create(maze_struct.rows),							// Array of y positions for each row index
-		cols: array_create(maze_struct.cols),							// Array of x positions for each col index
-		offs: maze_struct.grid_offset									// Real offset from rail center to grid edge
+		acts: array_create(struct.count_actions, 0),		// Special NPC actions allowed in specific squares
+		dirs: array_create(global.rows * global.cols, []),	// SoA with each array representing the walls around that pos
+		rows: array_create(global.rows),					// Array of y positions for each row index
+		cols: array_create(global.cols),					// Array of x positions for each col index
 		};
 	
 	var len = array_length(grid.dirs);
 
-	// Populate the dirs structure with arrays of blocking actions.
-	for (var i = 0; i < len; i++){
-		grid.dirs[i] = array_create(4,0);
-	}
-
 	// Find the x and y positions for each row and column index
-	for (var i = 0; i < maze_struct.cols; i++){
-		grid.cols[i] = convert_index_row_col(i, maze_struct.grid_origin_x, maze_struct.offset_sprite);
+	for (var i = 0; i < global.cols; i++){
+		grid.cols[i] = convert_index_row_col(i, global.grid_origin_x, global.offset_sprite);
 	}
 	
-	for (var i = 0; i < maze_struct.rows; i++){
-		grid.rows[i] = convert_index_row_col(i, maze_struct.grid_origin_y, maze_struct.offset_sprite);	
+	for (var i = 0; i < global.rows; i++){
+		grid.rows[i] = convert_index_row_col(i, global.grid_origin_y, global.offset_sprite);	
 	}
 	
 	// Check for walls around the grid positions and unblock actions
-	for (var i = 0; i < maze_struct.rows; i++){
-		var index_offset = i * maze_struct.cols;
-		for (var j = 0; j <	maze_struct.cols; j++){
-			grid.dirs[index_offset + j] = grid_eval_walls(grid.rows[i], grid.cols[j], grid.offs);
-			grid.acts[index_offset + j] = maze_struct.grid_act_eval_func(grid.cols[j], grid.rows[i]);
+	var index_offset = 0;
+	for (var i = 0; i < global.rows; i++){
+		index_offset = i * global.cols;
+		for (var j = 0; j <	global.cols; j++){
+			grid.dirs[index_offset + j] = grid_eval_walls(grid.cols[j], grid.rows[i], global.offset_sprite/2);
+			grid.acts[index_offset + j] = struct.grid_act_eval_func(grid.cols[j], grid.rows[i]);
 		}
 	}
 	

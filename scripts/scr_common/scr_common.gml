@@ -12,6 +12,7 @@
 * - convert_xy_to_row_col(xy, indices, offset=0)
 * - convert_index_row_col(index, origin, offset)
 * - distance_manhattan(arr1, arr2)
+* - instance_generate(obj, pos, rows, cols, offset, origin_x, origin_y, instance_layer, options_struct={})
 * - instances_operate_array(array, operation)
 * - instances_operate_struct(struct, operation)
 *
@@ -58,6 +59,18 @@ function array_sum(array){
 
 
 /**
+* Check if a and b are equal according to == logic.
+*
+* @arg    {any } a | The first input
+* @arg    {any } b | The second input
+* @return {bool}   | If the two input are euqal
+*/
+function check_equal(a, b){
+	return a == b;
+}
+
+
+/**
 * Divides the provided width into equal length sections offset by origin. Returns an array of the starting points for each section.
 *
 * @arg    {int  } sections    | The number of sections to divide the width by
@@ -74,6 +87,21 @@ function compute_offset_sections(sections, width_total, origin=0){
 	}
 	
 	return offsets;
+}
+
+
+/**
+* Converts a grid position to an x and y offset from the first grid position (top left)
+*
+* @arg    {int  } pos    | The position to convert
+* @arg    {real } offset | The offset between grid positions
+* @return {array}        | The x and y offsets from the first grid position
+*/
+function convert_pos_to_xy(pos, offset){
+	var offset_x = (pos % global.rows) * offset;
+	var offset_y = floor(pos / global.cols) * offset;
+	
+	return [offset_x, offset_y];
 }
 
 
@@ -160,6 +188,54 @@ function distance_manhattan(arr1, arr2){
 	}
 	
 	return sum;
+}
+
+
+/**
+*
+*
+*/
+function instance_generate(obj, pos_x, pos_y){
+	
+}
+
+
+/**
+* Creates an instance (pos is an int) or an array of instances (pos is an array of ints) at the specified pos (pos) at the specified layer (instance_layer) with the speicified options (options_struct).
+*
+* @arg    {obj       } obj            | The object type to create
+* @param  {int, array} pos            | The pos/pos's to create the instances at
+* @arg    {real      } offset         | The offset to adjust positioning by when creating
+* @arg    {real      } origin_x       | The origin of the playfield in the x dimension
+* @arg    {real      } origin_y       | The origin of the playfield in the y dimension
+* @arg    {string    } instance_layer | The instance layer to place the instance within
+* @arg    {struct    } options_struct | The options to apply to the instances
+* @return {obj, array} instances      | The instance/instance's that were created
+*/
+function instance_generate_grid(obj, pos, offset, origin_x, origin_y, instance_layer, options_struct={}){
+	var offset_xy;
+	
+	if (typeof(pos) == "array"){
+		var len = array_length(pos);
+		var instances = array_create(len);
+		for (var i = 0; i < len; i++){
+			offset_xy = convert_pos_to_xy(pos[i], offset)
+			instances[i] = instance_create_layer(origin_x + offset_xy[0],
+			                                     origin_y + offset_xy[1],
+												 instance_layer,
+												 obj,
+												 options_struct);
+		}
+		return instances
+	}
+	else{
+		offset_xy = convert_pos_to_xy(pos, offset);
+		return instance_create_layer(origin_x + offset_xy[0],
+		                             origin_y + offset_xy[1],
+									 instance_layer,
+									 obj,
+									 options_struct);
+	}
 }
 
 
