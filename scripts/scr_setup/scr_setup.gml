@@ -6,6 +6,8 @@
 *
 *
 * Functions:
+* - generate_random_item(sprites, instance_layer, reserved_pos)
+* - get_item_count_classic(difficulty)
 * - 
 *
 * Dependencies
@@ -50,64 +52,6 @@ function generate_random_item(sprites, instance_layer, reserved_pos){
 */
 function get_item_count_classic(difficulty){
 	return (global.rows * global.cols) - difficulty - 4;
-}
-
-
-/**
-* 
-*
-* @arg {} |
-*/
-function setup_boarder(struct){	
-	var offset_hor = sprite_get_width(sprite_wall_classic);
-	var offset_ver = sprite_get_height(sprite_wall_classic);
-	
-	var height = struct.boarder_offset_bot - struct.boarder_offset_top;
-	var width = struct.boarder_offset_right - struct.boarder_offset_left + offset_hor;
-	
-	var boarder_count_hor = round(width / offset_hor);
-	var boarder_count_ver = floor(height / offset_ver);
-	
-	var top = array_create(boarder_count_hor);
-	var bot = array_create(boarder_count_hor);
-	var left = array_create(boarder_count_ver);
-	var right = array_create(boarder_count_ver);
-	
-	// Setup Boarder
-	for (var i = 0; i < boarder_count_hor; i++){
-		top[i] = instance_create_layer(global.maze_origin_x + (i * offset_hor),
-									   global.maze_origin_y + struct.boarder_offset_top,
-									   struct.instance_layer,
-									   obj_wall,
-									   {sprite_index: sprite_wall_classic
-										});
-										   
-		bot[i] = instance_create_layer(global.maze_origin_x + (i * offset_hor),
-									   global.maze_origin_y + struct.boarder_offset_bot,
-									   struct.instance_layer,
-									   obj_wall,
-									   {sprite_index: sprite_wall_classic
-										});
-	}
-	
-	for (var i = 0; i < boarder_count_ver; i++){
-		var j = i + 1;
-		left[i] = instance_create_layer(global.maze_origin_x + struct.boarder_offset_left,
-										global.maze_origin_y + (j * offset_ver),
-										struct.instance_layer,
-										obj_wall,
-										{sprite_index: sprite_wall_classic
-										 });
-										   
-		right[i] = instance_create_layer(global.maze_origin_x + struct.boarder_offset_right,
-										 global.maze_origin_y + (j * offset_ver),
-										 struct.instance_layer,
-										 obj_wall,
-										 {sprite_index: sprite_wall_classic
-										  });
-	}
-	
-	return array_concat(top, right, bot, left);
 }
 
 
@@ -262,7 +206,16 @@ function setup_items_veggie(struct){
 * @arg {} |
 */
 function setup_maze_classic(struct){
-	var instances_walls  = array_concat(setup_boarder(struct),
+	var instances_boarder = setup_walls_boarder(global.maze_origin_x,
+	                                            global.maze_origin_y,
+												global.maze_origin_x + (global.cols * global.offset_sprite),
+												global.maze_origin_y + (global.rows * global.offset_sprite),
+												sprite_wall_classic,
+												struct.instance_layer,
+												{sprite_index: sprite_wall_classic});
+	
+	
+	var instances_walls  = array_concat(instances_boarder,
 										setup_walls_gate_pins(struct.gate_pop_pos, struct.instance_layer),
 										setup_walls_vertical(struct.pop_pos_v),
 										setup_walls_horizontal(struct.pop_pos_h));
@@ -276,61 +229,28 @@ function setup_maze_classic(struct){
 *
 * @arg {} |
 */
-function setup_npc_chaser(struct){
+function setup_npc_chaser_classic(struct){
 	
-	var npc_level = struct.player_level - 1;
-	var count_npc_chaser_speeds = array_length(struct.npc_chaser_speeds) - 1;
-	var count_npc_chaser_sprites = array_length(struct.npc_chaser_sprites) - 1;
+	var level = struct.player_level - 1;
+	var count_speeds = array_length(struct.speeds) - 1;
+	var count_sprites = array_length(struct.sprites) - 1;
 	
-	var index_speed = (npc_level < count_npc_chaser_speeds) ? npc_level : count_npc_chaser_speeds;
-	var index_sprite = (npc_level < count_npc_chaser_sprites) ? npc_level : count_npc_chaser_sprites;
-								  
-	var options = {sprite_index:		struct.npc_chaser_sprites[index_sprite],
-				   npc_speed:			struct.npc_chaser_speeds[index_speed],
-				   difficulty:			min(npc_level, array_length(struct.path_prob)-1),
+	var index_speed = (level < count_speeds) ? level : count_speeds;
+	var index_sprite = (level < count_sprites) ? level : count_sprites;
+	
+	var options = {sprite_index:		struct.sprites[index_sprite],
+		           npc_speed:			struct.speeds[index_speed],
+				   difficulty:			min(struct.player_level-1, array_length(struct.path_prob)-1),
 				   aggro_dist:			struct.aggro_dist,
 				   follow_path_prob:	struct.path_prob,
 				   moveable:			struct.moveable,
 				   move_func:			struct.move_func,
 				   path_func:			struct.path_func,
-				   game_control_obj:	struct.game_control_obj
-				   }							  
-	
-	return instance_generate_grid(obj_npc_chaser,
-	                              struct.pos,
-								  global.offset_sprite,
-								  global.grid_origin_x,
-								  global.grid_origin_y,
-								  struct.instance_layer,
-								  options);
-}
-
-
-/**
-* 
-*
-* @arg {} |
-*/
-function setup_player_classic(struct){
-	
-	var options = {env:					struct.env,
-				   rail_curve:			struct.rail_curve,	
-				   player_speed:		struct.player_speed,
-				   sprite_index:		struct.player_sprite,
-				   offset_wall:			struct.offset_wall,
-				   count_items:			struct.item_count_func(struct.difficulty),
-				   player_lives:		4 -	struct.difficulty,
-				   player_multipliers:	struct.player_multipliers,
 				   game_control_obj:	struct.game_control_obj,
-				   objective_func:		struct.objective_func,
-				   npc_interact_func:	struct.npc_interact_func,
-				   veg_interact_func:	struct.veg_interact_func,
-				   item_interact_func:	struct.item_interact_func,
-				   move_func:			struct.player_move_func,
-				   actions_func:		struct.player_action_funcs
-				   }
-	
-	return instance_generate_grid(obj_player,
+				   target:				struct.target
+				   };
+								  
+	return instance_generate_grid(obj_npc_chaser,
 	                              struct.pos,
 								  global.offset_sprite,
 								  global.grid_origin_x,
@@ -542,6 +462,51 @@ function setup_tracker_multiplier(tracker_struct){
 
 
 /**
+*
+*
+*
+*/
+function setup_walls_boarder(left_x, top_y, right_x, bot_y, sprite, instance_layer, options_struct){
+	var offset_x = sprite_get_width(sprite);
+	var offset_y = sprite_get_height(sprite);
+	
+	var sections_x = floor((right_x - left_x) / offset_x)+1;
+	var sections_y = floor((bot_y - top_y) / offset_y);
+	
+	var walls = array_create(2*sections_x + 2*sections_y);
+	var array_offset = 2*sections_x;
+	
+	for (var i = 0; i < sections_x; i++){
+		walls[i           ] = instance_generate(obj_wall,
+		                                        left_x + i * offset_x,
+												top_y,
+												instance_layer,
+												options_struct);
+		walls[i+sections_x] = instance_generate(obj_wall,
+		                                        left_x + i * offset_x,
+												bot_y,
+												instance_layer,
+												options_struct);
+	}
+	
+	for (var i = 0; i < sections_y; i++){
+		walls[i+array_offset           ] = instance_generate(obj_wall,
+		                                                     left_x,
+															 top_y + i * offset_y,
+															 instance_layer,
+															 options_struct);
+		walls[i+array_offset+sections_y] = instance_generate(obj_wall,
+		                                                     right_x,
+															 top_y + i * offset_y,
+															 instance_layer,
+															 options_struct);
+	}
+	
+	return walls;
+}
+
+
+/**
 * 
 *
 * @arg {} |
@@ -670,9 +635,7 @@ function setup_walls_vertical(populator){
 																			  pos_y,
 																			  "Instances_game",
 																			  obj_wall,
-																			  {sprite_index:	sprite_wall_classic,
-																			   solid:			true
-																			   });
+																			  {sprite_index:	sprite_wall_classic});
 			}
 			offset_y += height;
 		}

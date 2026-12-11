@@ -7,6 +7,7 @@
 * into one script or are generally used by multiple scripts.
 *
 * Functions:
+* - array_search_SoA_index(struct, value, index)
 * - array_sum(input_array)
 * - compute_offset_sections(section, width_total, origin=0)
 * - convert_xy_to_row_col(xy, indices, offset=0)
@@ -27,13 +28,14 @@
 *
 * @arg    {struct} struct | The structure of arrays to search
 * @arg    {any   } value  | The value to search for
+* @arg    {int   } index  | The index of the arrays to look for the value at
 * @return {bool  }        | Was the value found?
 */
-function array_search_SoA(struct, value){
+function array_search_SoA_index(struct, value, index){
 	var len = array_length(struct);
 	
 	for (var i = 0; i < len; i++){
-		if (array_contains(struct[i], value)) { return true; }
+		if (struct[i][index] == value) { return true; }
 	}
 	
 	return false;
@@ -195,8 +197,29 @@ function distance_manhattan(arr1, arr2){
 *
 *
 */
-function instance_generate(obj, pos_x, pos_y){
+function instance_generate(obj, pos_x, pos_y, instance_layer, options_struct={}){
 	
+	if (typeof(pos_x) == "array"){
+		var len = array_length(pos_x);
+		var instances = array_create(len);
+		
+		for (var i = 0; i < len; i++){
+			instance_create_layer(pos_x[i],
+			                      pos_y[i],
+								  instance_layer,
+								  obj,
+								  options_struct);	
+		}
+		
+		return instances;
+	}
+	else{
+		return instance_create_layer(pos_x,
+		                             pos_y,
+									 instance_layer,
+									 obj,
+									 options_struct);
+	}	
 }
 
 

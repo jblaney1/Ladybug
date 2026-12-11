@@ -48,3 +48,12 @@ if (!self.is_paused){
 	draw_text(self.banner_offsets_x[1] + middle_x, self.banner_offsets_y[1] + middle_y, "Level: " + string(self.player_level));
 	draw_text(self.banner_offsets_x[2] + middle_x / 2, self.banner_offsets_y[1] + middle_y, "High Score: " + string(self.high_score));
 }
+
+
+if (global.debug){
+	if (array_length(global.maze_grid.dirs) > 0){
+		var col = convert_xy_to_row_col(obj_player.x, global.maze_grid.cols, global.offset_sprite/2);
+		var row = convert_xy_to_row_col(obj_player.y, global.maze_grid.rows, global.offset_sprite/2);
+		draw_text(obj_player.x, obj_player.y, global.maze_grid.dirs[row*global.cols+col]);
+	}
+}

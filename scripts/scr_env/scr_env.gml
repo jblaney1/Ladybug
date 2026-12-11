@@ -46,7 +46,7 @@ function grid_eval_walls(pos_x, pos_y, offset, obj=obj_wall){
 	return [position_meeting(pos_x         , pos_y - offset, obj),		// Wall Up?
 			position_meeting(pos_x         , pos_y + offset, obj),		// Wall Down?
 			position_meeting(pos_x - offset, pos_y         , obj),		// Wall Left?
-			position_meeting(pos_x + offset, pos_y         , obj)];	// Wall Right?
+			position_meeting(pos_x + offset, pos_y         , obj)];	    // Wall Right?
 }
 
 
@@ -70,13 +70,13 @@ function grid_update_acts(){
 function grid_update_dirs_gate(grid, gate_x, gate_y){
 
 	var grid_offset = global.offset_sprite / 2;
-	var row = convert_xy_to_row_col(gate_y - grid_offset, grid.rows, global.offset_sprite);
-	var col = convert_xy_to_row_col(gate_x - grid_offset, grid.cols, global.offset_sprite);
+	var row = convert_xy_to_row_col(gate_y - grid_offset, grid.rows, grid_offset);
+	var col = convert_xy_to_row_col(gate_x - grid_offset, grid.cols, grid_offset);
 	
 	var index = row * global.cols + col;
 	grid.dirs[index                  ] = grid_eval_walls(grid.cols[col  ], grid.rows[row  ], grid_offset);
-	grid.dirs[index + 1              ] = grid_eval_walls(grid.cols[col  ], grid.rows[row+1], grid_offset);
-	grid.dirs[index + global.cols    ] = grid_eval_walls(grid.cols[col+1], grid.rows[row  ], grid_offset);
+	grid.dirs[index + 1              ] = grid_eval_walls(grid.cols[col+1], grid.rows[row  ], grid_offset);
+	grid.dirs[index + global.cols    ] = grid_eval_walls(grid.cols[col  ], grid.rows[row+1], grid_offset);
 	grid.dirs[index + global.cols + 1] = grid_eval_walls(grid.cols[col+1], grid.rows[row+1], grid_offset);
 }
 
@@ -130,7 +130,7 @@ function maze_reset_classic(calling_obj, player){
 	// Reset NPC Chasers
 	for(var i = 0; i < calling_obj.npc_count_chasers; i++){
 		instance_destroy(calling_obj.env.npc[i]);
-		calling_obj.env.npc[i] = setup_npc_chaser(calling_obj.npc_struct);
+		calling_obj.env.npc[i] = setup_npc_chaser_classic(calling_obj.npc_struct);
 	}
 	
 	// Reset Banner

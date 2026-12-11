@@ -9,4 +9,4 @@ if (!self.game_control_obj.is_paused && self.moveable){
 	}
 }
 
-self.alarm[0] = game_get_speed(gamespeed_fps) / self.npc_speed;
+self.alarm[0] = game_get_speed(gamespeed_fps) * 0.1;

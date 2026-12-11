@@ -1,5 +1,6 @@
+global.debug = true;
 global.debounce_time = 0.2;
-global.maze_grid = {};
+global.maze_grid = {dirs: array_create(0)};
 global.rows = self.maze_rows;
 global.cols = self.maze_cols;
 global.offset_sprite = self.offset_sprite;
@@ -40,32 +41,24 @@ self.items_struct = {
 self.npc_struct = {
 	pos:				self.npc_chaser_pos,
 	player_level:		self.player_level,
-	npc_chaser_speeds:	self.npc_chaser_speeds,
+	speeds:				self.npc_chaser_speeds,
 	count_chasers:		self.npc_count_chasers,
 	difficulty:			self.npc_difficulty,
-	npc_chaser_sprites:	self.npc_chaser_sprites,
+	sprites:			self.npc_chaser_sprites,
 	aggro_dist:			self.npc_aggro_dist,
 	path_prob:			self.npc_path_prob,
 	move_func:			self.npc_move_func,
 	path_func:			self.npc_path_func,
 	moveable:			self.npc_moveable,
 	instance_layer:		self.npc_instance_layer,
-	game_control_obj:	obj_game_classic
+	game_control_obj:	obj_game_classic,
+	target:				self.npc_target_obj
 };
 
 self.maze_struct = {
 	pop_pos_h:				self.maze_pop_h,
 	pop_pos_v:				self.maze_pop_v,
 	gate_pop_pos:			self.gate_pop_pos,
-	boarder_width:			self.maze_b_width,
-	boarder_height:			self.maze_b_height,
-	boarder_offset_top:		self.maze_offset_b_top,
-	boarder_offset_bot:		self.maze_offset_b_bot,
-	boarder_offset_right:	self.maze_offset_b_right,
-	boarder_offset_left:	self.maze_offset_b_left,
-	grid_offset:			self.maze_grid_offset,
-	grid_origin_x:			self.maze_grid_origin_x,
-	grid_origin_y:			self.maze_grid_origin_y,
 	grid_act_eval_func:		self.maze_grid_act_func,
 	grid_count_act:			self.maze_grid_count_act,
 	count_actions:			0,
@@ -93,7 +86,7 @@ self.tracker_struct = {
 
 var instances_chasers = array_create(self.npc_count_chasers);
 for (var i = 0; i < self.npc_count_chasers; i++){
-	instances_chasers[i] = setup_npc_chaser(self.npc_struct);
+	instances_chasers[i] = setup_npc_chaser_classic(self.npc_struct);
 }
 
 self.env = {
@@ -128,11 +121,35 @@ self.pc_struct = {
 	instance_layer:			self.player_instance_layer
 };
 
+self.pc_options = {
+	env:				self.pc_struct.env,
+	rail_curve:			self.pc_struct.rail_curve,	
+	player_speed:		self.pc_struct.player_speed,
+	sprite_index:		self.pc_struct.player_sprite,
+	offset_wall:		self.pc_struct.offset_wall,
+	count_items:		self.pc_struct.item_count_func(self.pc_struct.difficulty),
+	player_lives:		4 -	self.pc_struct.difficulty,
+	player_multipliers:	self.pc_struct.player_multipliers,
+	game_control_obj:	self.pc_struct.game_control_obj,
+	objective_func:		self.pc_struct.objective_func,
+	npc_interact_func:	self.pc_struct.npc_interact_func,
+	veg_interact_func:	self.pc_struct.veg_interact_func,
+	item_interact_func:	self.pc_struct.item_interact_func,
+	move_func:			self.pc_struct.player_move_func,
+	actions_func:		self.pc_struct.player_action_funcs
+};
+
 for (var i = 0; i < self.player_count; i++){
 	var instances_items = setup_items_classic(self.items_struct);
 	
 	self.players[i] = {level:  1,
-					   player: setup_player_classic(self.pc_struct),
+					   player: instance_generate_grid(obj_player,
+					                                  self.pc_struct.pos, 
+													  global.offset_sprite,
+													  global.grid_origin_x,
+													  global.grid_origin_y,
+					                                  self.pc_struct.instance_layer, 
+													  self.pc_options),
 					   gates:  setup_walls_gate_flaps_classic(self.pc_struct),
 					   aphids: instances_items.aphids,
 					   items:  instances_items.items};
