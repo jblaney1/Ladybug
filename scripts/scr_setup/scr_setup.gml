@@ -8,6 +8,13 @@
 * Functions:
 * - generate_random_item(sprites, instance_layer, reserved_pos)
 * - get_item_count_classic(difficulty)
+* - setup_event_harvest_classic(veggie_count, veggie_sprites, player_struct, env, pc_struct)
+* - setup_item(sprite, pos, alpha, instance_layer)
+* - setup_item_pos(item_count, reserved_pos)
+* - setup_items_aphids(reserved_pos, instance_layer)
+* - setup_items_classic(struct)
+* - setup_items_powerups_classic(struct, item_pos)
+* - setup_maze(pos_gates, pos_vert, pos_horz, instance_layer)
 * - 
 *
 * Dependencies
@@ -56,11 +63,16 @@ function get_item_count_classic(difficulty){
 
 
 /**
-* 
+* Sets the initial maze configuration during a harvest event in the classic version of Ladybug, disabling aphids and items, and creating random veggies throughout the maze.
 *
-* @arg {} |
+* @arg    {int   } veggie_count   | The number of veggies to create at the start of the harvest event
+* @arg    {array } veggie_sprites | The sprites to allow for the random veggies
+* @arg    {struct} player_struct  | The game object struct for the player that has triggered the event
+* @arg    {struct} env            | The environment structure for the current maze
+* @arg    {struct} pc_struct      | The initial player setup struct to use for positioning
+* @return {array } veggies        | An array of item instances with veggie sprites
 */
-function setup_event_harvest(veggie_count, veggie_sprites, player_struct, env, pc_struct){
+function setup_event_harvest_classic(veggie_count, veggie_sprites, player_struct, env, pc_struct){
 	instances_operate_array(env.npc, instance_destroy);
 	instances_operate_array(player_struct.gates, instance_destroy);
 	instances_operate_array(player_struct.items, instance_destroy);
@@ -82,45 +94,74 @@ function setup_event_harvest(veggie_count, veggie_sprites, player_struct, env, p
 
 
 /**
-* 
+* Creates an item with a sprite (sprite, alpha) at the provided grid position (pos) in the provided instance layer.
 *
-* @arg {} |
+* @arg    {asset } sprite         | The sprite to give the item instance
+* @arg    {int   } pos            | The grid position of the item instance
+* @arg    {real  } alpha          |
+* @arg    {string} instance_layer |
+* @return {asset } instance       |
 */
-function setup_items_classic(struct){
-	var item_pos = setup_reserved_pos(struct);
+function setup_item(sprite, pos, alpha, instance_layer){
 	
-	return {
-		aphids: setup_items_aphids(struct, item_pos),
-		items:  setup_items_powerups_classic(struct, item_pos)
-	};
+	var options = {sprite_index: sprite,
+				   image_alpha:  alpha
+				   };
+	
+	return instance_generate_grid(obj_item,
+	                              pos,
+								  global.offset_sprite,
+								  global.grid_origin_x,
+								  global.grid_origin_y,
+								  instance_layer,
+								  options);
 }
 
 
 /**
-* 
+* Creates an array of item positions that are randomly distributed in the grid while avoiding reserved positions (reserved_pos)
 *
-* @arg {} |
+* @arg    {int  } item_count   | The number of items to position
+* @arg    {array} reserved_pos | The currently/previously reserved positions
+* @return {array} items_pos    | The positions of the items
 */
-function setup_items_aphids(struct, item_pos){
+function setup_item_pos(item_count, reserved_pos){
+	var pos = 0;
+	var max_value = global.rows * global.cols;
+	
+	var items_pos = array_create(item_count, max_value);	
+	var len = array_length(items_pos)
+	
+	for (var i = 0; i < len; i++){
+		pos = irandom(max_value);
+		while(array_contains(items_pos, pos) || array_contains(reserved_pos, pos)){
+			pos = irandom(max_value);
+		}
+		items_pos[i] = pos;
+	}
+	
+	return items_pos;
+}
+
+
+/**
+* Creates an array of item instances with aphid sprites in the specified instance layer (instance_layer) while avoiding any reserved positions specified (reserved_pos).
+*
+* @arg    {array } reserved_pos   | Positions to avoid generating aphids at
+* @arg    {string} instance_layer | The instance layer to put the instances in
+* @return {array } instances      | The generated item instances
+*/
+function setup_items_aphids(reserved_pos, instance_layer){
 	var k, m, offset_x, offset_y;
-	var reserved_pos = array_concat(struct.reserved_pos, item_pos);
 	var pos_count = global.rows * global.cols;
 	var instances = array_create(pos_count - array_length(reserved_pos));
-	var options = {sprite_index: sprite_aphid};
-	var i = 0, j = 0;
+	var j = 0;
 	
-	while ( i < pos_count){
+	for (var i = 0; i < pos_count; i++){
 		if (!array_contains(reserved_pos, i)){
-			instances[j] = instance_generate_grid(obj_item,
-			                                      i,
-												  global.offset_sprite,
-												  global.grid_origin_x,
-												  global.grid_origin_y,
-												  struct.instance_layer,
-												  options);
+			instances[j] = setup_item(sprite_aphid, i, 1, instance_layer);
 			j++;
 		}
-		i++;
 	}
 	
 	return instances;
@@ -128,16 +169,35 @@ function setup_items_aphids(struct, item_pos){
 
 
 /**
-* 
+* Creates the collectible items for the environment including the aphids and powerup items.
 *
-* @arg {} |
+* @arg    {struct} struct | The structure to use for initial positioning and reserved positioning
+* @return {struct}        | A structure of arrays of instances {aphids: , items:}
 */
-function setup_items_powerups_classic(struct, item_pos){
+function setup_items_classic(struct){
+	var item_pos = setup_item_pos(struct.powerup_count + struct.difficulty, struct.reserved_pos);
+	var reserved_pos = array_concat(item_pos, struct.reserved_pos);
+	
+	return {
+		aphids: setup_items_aphids(reserved_pos, struct.instance_layer),
+		items:  setup_items_powerups_classic(struct, item_pos)
+	};
+}
+
+
+/**
+* Creates the powerup items according to the rules in the classic Ladybug, one letter from HARVEST, EXTRA, and one letter shared by both words; plus three hearts and skulls equal to the difficulty of the game.
+*
+* @arg    {struct} struct    | The setup struct with instance_layer, difficult, and powerup_count
+* @arg    {array } items_pos  | The positions to generate the items at. Order is hearts, harvest, extra, shared, skulls
+* @return {array } instances | An array of the generated instances
+*/
+function setup_items_powerups_classic(struct, items_pos){
 	var offset_x, offset_y;
 	var items = array_create(struct.powerup_count + struct.difficulty, sprite_skull);
-	var instances_items = array_create(struct.powerup_count + struct.difficulty);
+	var instances = array_create(struct.powerup_count + struct.difficulty);
 	
-	var items_harvest = [
+	var harvest = [
 		sprite_item_H,
 		sprite_item_R,
 		sprite_item_V,
@@ -145,13 +205,13 @@ function setup_items_powerups_classic(struct, item_pos){
 		sprite_item_T
 	];
 	
-	var items_extra = [
+	var extra = [
 		sprite_item_X,
 		sprite_item_T,
 		sprite_item_R
 	];
 	
-	var items_shared = [
+	var shared = [
 		sprite_item_A,
 		sprite_item_E
 	];
@@ -160,67 +220,39 @@ function setup_items_powerups_classic(struct, item_pos){
 		items[i] = sprite_item_heart;
 	}
 	
-	items[3] = items_harvest[irandom(array_length(items_harvest)-1)];
-	items[4] = items_extra[irandom(array_length(items_extra)-1)];
-	items[5] = items_shared[irandom(array_length(items_shared)-1)];
+	items[3] = harvest[irandom(array_length(harvest)-1)];
+	items[4] = extra[irandom(array_length(extra)-1)];
+	items[5] = shared[irandom(array_length(shared)-1)];
 	
-	var len = array_length(item_pos);
-	for (var i = 0; i < len; i++){												   
-		instances_items[i] = instance_generate_grid(obj_item,
-		                                            item_pos[i],
-													global.offset_sprite,
-													global.grid_origin_x,
-													global.grid_origin_y,
-													struct.instance_layer,
-													{sprite_index: items[i]});
+	var len = array_length(items_pos);
+	for (var i = 0; i < len; i++){		
+		instances[i] = setup_item(items[i], items_pos[i], 1, struct.instance_layer);
 	}
 	
-	return instances_items;
+	return instances;
 }
 
 
 /**
-* 
+* Creates a complete maze according to the global maze origins and rows/cols using the provided populator arrays.
 *
-* @arg {} |
+* @arg    {array } pos_gates      | An array in ints specifying gate positions
+* @arg    {array } pos_vert       | An array of ints specifying verical wall positions
+* @arg    {array } pos_horz       | An array of ints specifying horizontal wall positions
+* @arg    {string} instance_layer | The instance layer to create the walls in
+* @return {array }                | An array of all the generated wall instances
 */
-function setup_items_veggie(struct){
-	
-	var options = {sprite_index: struct.veggie_sprites[0],
-				   image_alpha:  struct.veggie_image_alpha
-				   };
-	
-	return instance_generate_grid(obj_item,
-	                              struct.reserved_pos[0],
-								  global.offset_sprite,
-								  global.grid_origin_x,
-								  global.grid_origin_y,
-								  struct.instance_layer,
-								  options);
-}
-
-
-/**
-* 
-*
-* @arg {} |
-*/
-function setup_maze_classic(struct){
-	var instances_boarder = setup_walls_boarder(global.maze_origin_x,
-	                                            global.maze_origin_y,
-												global.maze_origin_x + (global.cols * global.offset_sprite),
-												global.maze_origin_y + (global.rows * global.offset_sprite),
-												sprite_wall_classic,
-												struct.instance_layer,
-												{sprite_index: sprite_wall_classic});
-	
-	
-	var instances_walls  = array_concat(instances_boarder,
-										setup_walls_gate_pins(struct.gate_pop_pos, struct.instance_layer),
-										setup_walls_vertical(struct.pop_pos_v),
-										setup_walls_horizontal(struct.pop_pos_h));
-	
-	return instances_walls
+function setup_maze(pos_gates, pos_vert, pos_horz, instance_layer){
+	return array_concat(setup_walls_boarder(global.maze_origin_x,
+	                                        global.maze_origin_y,
+											global.maze_origin_x + (global.cols * global.offset_sprite),
+											global.maze_origin_y + (global.rows * global.offset_sprite),
+											sprite_wall_classic,
+											instance_layer,
+											{sprite_index: sprite_wall_classic}),
+					    setup_walls_gate_pins(pos_gates, instance_layer),
+						setup_walls_vertical(pos_vert),
+						setup_walls_horizontal(pos_horz));
 }
 
 
@@ -257,30 +289,6 @@ function setup_npc_chaser_classic(struct){
 								  global.grid_origin_y,
 								  struct.instance_layer,
 								  options);
-}
-
-
-/**
-* 
-*
-* @arg {} |
-*/
-function setup_reserved_pos(struct){
-	var pos = 0;
-	var max_value = global.rows * global.cols;
-	
-	var reserved_pos = array_create(struct.powerup_count + struct.difficulty, max_value);	
-	var len = array_length(reserved_pos)
-	
-	for (var i = 0; i < len; i++){
-		pos = irandom(max_value);
-		while(array_contains(struct.reserved_pos, pos) || array_contains(reserved_pos, pos)){
-			pos = irandom(max_value);
-		}
-		reserved_pos[i] = pos;
-	}
-	
-	return reserved_pos;
 }
 
 

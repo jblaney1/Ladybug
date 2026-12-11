@@ -194,10 +194,16 @@ function distance_manhattan(arr1, arr2){
 
 
 /**
+* Creates an instance of the provided object (obj) at the given position (pos_x, pos_y) on the specified instance layer (instance_layer) and with the provided optional properties (options). May create multiple instances at different positions if the positions are arrays instead of integers.
 *
-*
+* @arg    {object        } obj            | The object to create an instance of
+* @arg    {int,array     } pos_x          | The x position to create the instance at
+* @arg    {int,array     } pos_y          | The y position to create the instance at
+* @arg    {string        } instance_layer | The layer to create the instance in
+* @arg    {struct        } options        | The options to create the instance with
+* @return {instance,array}                | The instance(s) that were created
 */
-function instance_generate(obj, pos_x, pos_y, instance_layer, options_struct={}){
+function instance_generate(obj, pos_x, pos_y, instance_layer, options={}){
 	
 	if (typeof(pos_x) == "array"){
 		var len = array_length(pos_x);
@@ -208,7 +214,7 @@ function instance_generate(obj, pos_x, pos_y, instance_layer, options_struct={})
 			                      pos_y[i],
 								  instance_layer,
 								  obj,
-								  options_struct);	
+								  options);	
 		}
 		
 		return instances;
@@ -218,7 +224,7 @@ function instance_generate(obj, pos_x, pos_y, instance_layer, options_struct={})
 		                             pos_y,
 									 instance_layer,
 									 obj,
-									 options_struct);
+									 options);
 	}	
 }
 

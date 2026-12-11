@@ -105,23 +105,23 @@ function npc_eval_best_path(start, goal, f_scores){
 */
 function npc_compute_line_of_sight(){
 	
-	var new_x = x;
-	var new_y = y;
+	var new_x = self.x;
+	var new_y = self.y;
 	var steps = 0;
 	var step_x = 0;
 	var step_y = 0;
-	var npc_row = convert_xy_to_row_col(y           , global.maze_grid.rows, global.offset_sprite/2);
-	var npc_col = convert_xy_to_row_col(x           , global.maze_grid.cols, global.offset_sprite/2);
+	var npc_row = convert_xy_to_row_col(self.y      , global.maze_grid.rows, global.offset_sprite/2);
+	var npc_col = convert_xy_to_row_col(self.x      , global.maze_grid.cols, global.offset_sprite/2);
 	var ply_row = convert_xy_to_row_col(obj_player.y, global.maze_grid.rows, global.offset_sprite/2);
 	var ply_col = convert_xy_to_row_col(obj_player.x, global.maze_grid.cols, global.offset_sprite/2);
 	
 	if (npc_row == ply_row){
-		steps = abs(obj_player.x - x) / obj_wall.sprite_height;
-		step_x = (obj_player.x > x) ? obj_wall.sprite_height : -obj_wall.sprite_height;
+		steps = abs(obj_player.x - self.x) / obj_wall.sprite_height;
+		step_x = (obj_player.x > self.x) ? obj_wall.sprite_height : -obj_wall.sprite_height;
 	}
 	else if (npc_col == ply_col){
-		steps = abs(obj_player.y - y) / obj_wall.sprite_height;
-		step_y = (obj_player.y > y) ? obj_wall.sprite_height : -obj_wall.sprite_height;
+		steps = abs(obj_player.y - self.y) / obj_wall.sprite_height;
+		step_y = (obj_player.y > self.y) ? obj_wall.sprite_height : -obj_wall.sprite_height;
 	}
 	
 	for (var i = 0; i < steps; i++){
@@ -139,23 +139,23 @@ function npc_compute_line_of_sight(){
 /**
 * Computes the a* path between two points [x,y] and [goal_x, goal_y] using the manhattan distance, unless another metric is provided. Automatically calls npc_eval_best_path when a path from the start to goal has been found.
 *
-* @arg    {real } x      | The starting x position
-* @arg    {real } y      | The starting y position
+* @arg    {real } pos_x  | The starting x position
+* @arg    {real } pos_y  | The starting y position
 * @arg    {real } goal_x | The destination x position
 * @arg    {real } goal_y | The destination y position
 * @arg    {func } g      | The travel cost function, defaults to manhattan distance
 * @arg    {func } h      | The heuristic function, defaults to manhattan distance
 * @return {array} path   | The most efficient path from start to goal
 */
-function npc_compute_path_astar(x, y, goal_x, goal_y, g=distance_manhattan, h=distance_manhattan){
+function npc_compute_path_astar(pos_x, pos_y, goal_x, goal_y, g=distance_manhattan, h=distance_manhattan){
 	
 	// This instances current row pos
-	var row  = convert_xy_to_row_col(y, 
+	var row  = convert_xy_to_row_col(pos_y, 
 	                                 global.maze_grid.rows, 
 									 global.offset_sprite/2);
 	
 	// This instances current col pos
-	var col  = convert_xy_to_row_col(x, 
+	var col  = convert_xy_to_row_col(pos_x, 
 	                                 global.maze_grid.cols, 
 									 global.offset_sprite/2);
 	
@@ -267,26 +267,26 @@ function npc_move_classic(path, path_func, npc_speed, step_size, count){
 		var goal_x = path[0][0];
 		var goal_y = path[0][1];
 	
-		if (distance_manhattan([x,y],[goal_x,goal_y]) < npc_speed){
-			x = goal_x;
-			y = goal_y;
+		if (distance_manhattan([self.x,self.y],[goal_x,goal_y]) < npc_speed){
+			self.x = goal_x;
+			self.y = goal_y;
 			path = path_func();
 		}
 		else{
 			var step_x = 0;
 			var step_y = 0;
 			
-			if (goal_y < y){
+			if (goal_y < self.y){
 				step_y -= step_size;
 			}
-			else if (goal_y > y){
+			else if (goal_y > self.y){
 				step_y += step_size;
 			}
 			
-			if (goal_x < x){
+			if (goal_x < self.x){
 				step_x -= step_size;
 			}
-			else if (goal_x > x){
+			else if (goal_x > self.x){
 				step_x += step_size;
 			}
 			
@@ -307,7 +307,7 @@ function npc_move_classic(path, path_func, npc_speed, step_size, count){
 * @arg {real} random_num  | A random number to decide when to exact path
 */
 function npc_path_dist(aggro_dist, follow_prob=100, random_num=0){
-	if (distance_manhattan([x,y], [obj_player.x, obj_player.y]) < aggro_dist && random_num < follow_prob){
+	if (distance_manhattan([self.x, self.y], [obj_player.x, obj_player.y]) < aggro_dist && random_num < follow_prob){
 		npc_path_omniscient();
 	}
 	else{
@@ -359,7 +359,7 @@ function npc_path_line_of_sight(){
 * 
 */
 function npc_path_omniscient(){
-	self.path = npc_compute_path_astar(x, y, self.target.x, self.target.y);
+	self.path = npc_compute_path_astar(self.x, self.y, self.target.x, self.target.y);
 }
 
 /**
@@ -370,8 +370,8 @@ function npc_path_random(){
 	var random_col = random(global.cols);
 	var random_row = random(global.rows);
 		
-	self.path = npc_compute_path_astar(x,
-		                               y,
+	self.path = npc_compute_path_astar(self.x,
+		                               self.y,
 									   global.maze_grid.cols[random_col],
 									   global.maze_grid.rows[random_row]);	
 }
@@ -398,11 +398,11 @@ function npc_path_swarm(){}
 function npc_reset(){
 	self.path = array_create(0);
 	self.moveable = false;
-	x = self.start_x;
-	y = self.start_y;
-	xprevious = x;
-	yprevious = y;
-	image_angle = 0;
+	self.x = self.start_x;
+	self.y = self.start_y;
+	self.xprevious = self.x;
+	self.yprevious = self.y;
+	self.image_angle = 0;
 }
 
 
@@ -411,28 +411,28 @@ function npc_reset(){
 *
 */
 function npc_unstick(){
-	var col = convert_xy_to_row_col(x, global.maze_grid.cols, global.offset_sprite/2);
-	var row = convert_xy_to_row_col(y, global.maze_grid.rows, global.offset_sprite/2);
+	var col = convert_xy_to_row_col(self.x, global.maze_grid.cols, global.offset_sprite/2);
+	var row = convert_xy_to_row_col(self.y, global.maze_grid.rows, global.offset_sprite/2);
 	var index = row * global.cols + col;
 	
-	x = global.maze_grid.cols[col];
-	y = global.maze_grid.rows[row];
+	self.x = global.maze_grid.cols[col];
+	self.y = global.maze_grid.rows[row];
 	
 	var moves = npc_eval_moves(row, col, index);
 	
 	if (array_length(moves) > 0){
-		if (moves[0][1] < y){
-			y -= self.npc_speed;
+		if (moves[0][1] < self.y){
+			self.y -= self.npc_speed;
 		}
-		else if (moves[0][1] > y) {
-			y += self.npc_speed;	
+		else if (moves[0][1] > self.y) {
+			self.y += self.npc_speed;	
 		}
 		
-		if (moves[0][0] < x){
-			x -= self.npc_speed;	
+		if (moves[0][0] < self.x){
+			self.x -= self.npc_speed;	
 		}
-		else if (moves[0][0] > x){
-			x += self.npc_speed;	
+		else if (moves[0][0] > self.x){
+			self.x += self.npc_speed;	
 		}
 	}
 	

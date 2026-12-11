@@ -1,4 +1,4 @@
-global.debug = true;
+global.debug = false;
 global.debounce_time = 0.2;
 global.maze_grid = {dirs: array_create(0)};
 global.rows = self.maze_rows;
@@ -30,12 +30,13 @@ for (var i = 0; i < self.banner_sections; i++){
 }
 
 self.items_struct = {
-	difficulty:			self.difficulty,
-	powerup_count:		self.powerup_count,
-	instance_layer:		self.item_instance_layer,
-	reserved_pos:		[self.npc_chaser_pos, self.player_pos, 104, 115],
-	veggie_sprites:		self.veggie_sprites,
-	veggie_image_alpha: 1
+	difficulty:				self.difficulty,
+	powerup_count:			self.powerup_count,
+	instance_layer:			self.item_instance_layer,
+	reserved_pos:			[self.npc_chaser_pos, self.player_pos, 104, 115],
+	veggie_sprites:			self.veggie_sprites,
+	veggie_sprite_count:	array_length(self.veggie_sprites),
+	veggie_image_alpha:		1
 };
 
 self.npc_struct = {
@@ -56,9 +57,9 @@ self.npc_struct = {
 };
 
 self.maze_struct = {
-	pop_pos_h:				self.maze_pop_h,
-	pop_pos_v:				self.maze_pop_v,
-	gate_pop_pos:			self.gate_pop_pos,
+	pos_horz:				self.maze_pop_h,
+	pos_vert:				self.maze_pop_v,
+	gate_pos:				self.gate_pop_pos,
 	grid_act_eval_func:		self.maze_grid_act_func,
 	grid_count_act:			self.maze_grid_count_act,
 	count_actions:			0,
@@ -90,7 +91,10 @@ for (var i = 0; i < self.npc_count_chasers; i++){
 }
 
 self.env = {
-	maze:		setup_maze_classic(self.maze_struct),
+	maze:		setup_maze(self.maze_struct.gate_pos, 
+	                       self.maze_struct.pos_vert, 
+						   self.maze_struct.pos_horz, 
+						   self.maze_struct.instance_layer),
 	npc:		instances_chasers,
 	timer:		setup_timer_classic(self.timer_struct),
 	banner:		setup_trackers_classic(self.tracker_struct),

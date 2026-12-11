@@ -16,7 +16,10 @@ if (!self.is_paused){
 			
 			if (count >= self.npc_count_chasers - 1){
 				if (!instance_exists(self.env.veggie)){
-					self.env.veggie = setup_items_veggie(self.items_struct);
+					self.env.veggie = setup_items_veggie(self.items_struct.veggie_sprites[self.player_level%self.items_struct.veggie_sprite_count],
+					                                     self.items_struct.reserved_pos[0],
+														 self.items_struct.veggie_image_alpha,
+														 self.items_struct.instance_layer);
 				}
 			}
 			else {

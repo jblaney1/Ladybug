@@ -2,11 +2,11 @@
 if (self.players[self.player_index].player.harvest){
 	if (self.harvest_timer == self.harvest_collect_delay){
 		self.harvest_timer--;
-		self.harvest_veggies = setup_event_harvest(self.harvest_veggie_start,
-		                                           self.veggie_sprites,
-		                                           self.players[self.player_index], 
-												   self.env, 
-												   self.pc_struct);
+		self.harvest_veggies = setup_event_harvest_classic(self.harvest_veggie_start,
+		                                                   self.veggie_sprites,
+														   self.players[self.player_index], 
+														   self.env, 
+														   self.pc_struct);
 	}
 	else if (array_length(self.harvest_veggies) < self.harvest_veggie_count){
 		self.harvest_veggies = array_concat(self.harvest_veggies, [generate_random_veggie(self.items_struct)]);
