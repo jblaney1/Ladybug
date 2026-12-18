@@ -1,4 +1,10 @@
-// Level Completion Events
+/*
+* Level Completion Events
+*
+*
+*/
+
+
 if (self.players[self.player_index].player.harvest){
 	if (self.harvest_timer == self.harvest_collect_delay){
 		self.harvest_timer--;

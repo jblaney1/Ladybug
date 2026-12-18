@@ -7,7 +7,7 @@
 * functions called when gui interaction occurs.
 *
 * Functions:
-* - gui_draw_banner_boxes_classic(origin_x, origin_y, width, height, sections, separator, colors)
+* - 
 *
 * Dependencies
 *
@@ -16,37 +16,190 @@
 
 /*
 *	Define menu schemes
+* Global menu items must have six elements, 
+* title (string <any>)            |
+* items (list   <struct>)         |
+* help  (string <any>)            |
 */
 
-global.options_audio	= [["Master Volume"       , menu_set_master_volume   ], 
-                           ["SFX Volume"          , menu_set_sfx_volume      ],
-						   ["Dialogue Volume"     , menu_set_dialogue_volume ],
-						   ["Music Volume"        , menu_set_music_volume    ]];
+global.gui_controls_text = "(up) and (down) to navigate options\n(enter) and (backspace) forward and backward\n(left) and (right) to change"
+
+draw_set_halign(fa_center);
+draw_set_valign(fa_middle);
+
+global.menu_audio	= {
+	title : "AUDIO",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		{
+			title : "Master Volume", 
+			type  : "action",
+			action: menu_master_volume_set,
+			value : menu_master_volume_get(),
+			items : menu_master_volume_get_options(),
+			help  : "Changes the volume of the game as a whole"
+		}, 
+	    {
+			title: "SFX Volume", 
+			type  : "action",
+			action: menu_sfx_volume_set,
+			value : menu_sfx_volume_get(),
+			items : menu_sfx_volume_get_options(),
+			help: "Changes the volume of sound effects, running and powerups, only"
+		},
+		{
+			title: "Dialogue Volume",
+			type  : "action",
+			action: menu_dialogue_volume_set,
+			value : menu_dialogue_volume_get(),
+			items : menu_dialogue_volume_get_options(),
+			help: "Changes the volume of the dialogue only"
+		},
+		{
+			title: "Music Volume", 
+			type  : "action",
+			action: menu_music_volume_set,
+			value : menu_music_volume_get(),
+			items : menu_music_volume_get_options(),
+			help: "Changes the volume of the music only"
+		}
+	],
+	help  : "Change Audio settings (Master, SFX, Dialogue, Music)"
+};
+
+
+global.menu_gameplay = {
+	title : "GAMEPLAY",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		{
+			title: "Key Bindings", 
+			type  : "action",
+			action: menu_key_bindings_set,
+			value : menu_key_bindings_get(),
+			items : menu_key_bindings_get_options(),
+			help: ""
+		}, 
+	    {
+			title: "Difficulty", 
+			type  : "action",
+			action: menu_difficulty_set,
+			value : menu_difficulty_get(),
+			items : menu_difficulty_get_options(),
+			help: ""
+		}
+	],
+	help  : ""
+};
+
 						   
-global.options_gameplay = [["Key Bindings"        , menu_set_key_bindings    ], 
-                           ["Difficulty"          , menu_set_difficulty      ]];
-						   
-global.options_exit		= [["Resume Game"         , menu_resume_game         ],
-                           ["Save Game"           , menu_save_game           ],
-						   ["Return to Main Menu" , menu_return_to_main_menu ]];
+global.menu_exit		= {
+	title : "EXIT",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		{
+			title: "Resume Game", 
+			type  : "action",
+			action: menu_game_resume,
+			value : "",
+			items : [],
+			help: ""
+		},
+	    {
+			title: "Save Game", 
+			type  : "action",
+			action: menu_game_save,
+			value : "",
+			items : [],
+			help: ""
+		},
+		{
+			title: "Return to Main Menu",
+			type  : "action", 
+			action: menu_return_to_main_menu(),
+			value : "",
+			items : [],
+			help: ""
+		}
+	],
+	help  : ""
+};
 
-global.options_video	= [["Resolution"          , menu_set_resolution      ],
-                           ["Refresh Rate"        , menu_set_refresh_rate    ],
-						   ["Vsync"               , menu_set_vsync           ]];
 
-global.classic_menu = {Gameplay: global.options_gameplay,
-					   Video   : global.options_video,
-					   Audio   : global.options_audio,
-					   Exit    : global.options_exit};
+global.menu_video	= {
+	title : "VIDEO",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		{
+			title : "Resolution", 
+			type  : "action",
+			action: menu_resolution_set,
+			value : menu_resolution_get(),
+			items : menu_resolution_get_options(),
+			help  : ""
+		},
+	    {
+			title : "Refresh Rate", 
+			type  : "action",
+			action: menu_refresh_rate_set,
+			value : menu_refresh_rate_get(),
+			items : menu_refresh_rate_get_options(),
+			help: ""
+		},
+		{
+			title : "Vsync", 
+			type  : "action",
+			action: menu_vsync_set,
+			value : menu_vsync_get(),
+			items : menu_vsync_get_options(),
+			help: ""
+		}
+	],
+	help  : ""
+};
 
-global.classic_keys = ["Gameplay", "Video", "Audio", "Exit"];
+
+global.menu_main = {
+	title : "MAIN MENU",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		
+	],
+	help  : ""
+};
+
+
+global.menu_pause = {
+	title : "PAUSE MENU",
+	type  : "menu",
+	action: menu_action_change_menu,
+	value : "",
+	items : [
+		global.menu_audio,
+		global.menu_gameplay,
+		global.menu_video,
+		global.menu_exit
+	],
+	help  : ""
+};
+
 
 /*
 *	Define color scheme
 */
 global.colors_text_h1    = c_aqua;
 global.colors_text_h2    = c_blue;
-global.colors_text_plain = c_black;
+global.colors_text_plain = c_white;
 global.colors_highlight  = c_orange;
 global.colors_harvest    = #F79779;
 global.colors_extra      = #FFF899;
@@ -58,6 +211,7 @@ global.colors_background = [c_black, c_black, c_black, c_black];
 
 global.colors_banner_classic = [[c_green, c_maroon, c_blue], 
                                 [c_olive, c_orange, c_navy]];
+
 
 /**
 * Starting at the origin x and y coordinates, draws a number of boxes equal to sections all of equal width and height separated by a separator and colored using colors.
@@ -110,6 +264,45 @@ function gui_draw_banner_boxes_classic(origin_x, origin_y, width, height, sectio
 
 /**
 *
+*
+*
+*/
+function menu_action_change_menu(){
+	menu_operate_stack(array_push, self.menu_stack, self.menu, self.opt_index);
+	self.menu = self.menu.items[self.opt_index];
+	self.opt_index = 0;	
+}
+
+
+/**
+*
+*
+*/
+function menu_action_change_slider(){
+	
+}
+
+
+/**
+*(
+*
+*/
+function menu_operate_stack(operation, stack, menu={}, index=NaN){
+	if (is_nan(index)){
+		operation(stack);
+	}
+	else{
+		operation(stack,
+			{
+				menu: menu,
+				index: index
+			});
+	}
+}
+
+
+/**
+*
 * 
 * @arg {}  |
 */
@@ -133,16 +326,6 @@ function menu_highlight_reset(){
 * 
 * @arg {}  |
 */
-function menu_resume_game(calling_obj){
-	calling_obj.game_control_obj.unpause = true;
-}
-
-
-/**
-*
-* 
-* @arg {}  |
-*/
 function menu_return_to_main_menu(){
 	
 }
@@ -153,7 +336,17 @@ function menu_return_to_main_menu(){
 * 
 * @arg {}  |
 */
-function menu_save_game(){
+function menu_game_resume(calling_obj){
+	calling_obj.game_control_obj.unpause = true;
+}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_game_save(){
 	
 }
 
@@ -163,7 +356,7 @@ function menu_save_game(){
 * 
 * @arg {}  |
 */
-function menu_set_master_volume(){}
+function menu_master_volume_get(){}
 
 
 /**
@@ -171,7 +364,7 @@ function menu_set_master_volume(){}
 * 
 * @arg {}  |
 */
-function menu_set_sfx_volume(){}
+function menu_master_volume_set(){}
 
 
 /**
@@ -179,7 +372,7 @@ function menu_set_sfx_volume(){}
 * 
 * @arg {}  |
 */
-function menu_set_dialogue_volume(){}
+function menu_master_volume_get_options(){}
 
 
 /**
@@ -187,7 +380,7 @@ function menu_set_dialogue_volume(){}
 * 
 * @arg {}  |
 */
-function menu_set_music_volume(){}
+function menu_sfx_volume_get(){}
 
 
 /**
@@ -195,7 +388,7 @@ function menu_set_music_volume(){}
 * 
 * @arg {}  |
 */
-function menu_set_key_bindings(){}
+function menu_sfx_volume_set(){}
 
 
 /**
@@ -203,7 +396,7 @@ function menu_set_key_bindings(){}
 * 
 * @arg {}  |
 */
-function menu_set_difficulty(){}
+function menu_sfx_volume_get_options(){}
 
 
 /**
@@ -211,7 +404,7 @@ function menu_set_difficulty(){}
 * 
 * @arg {}  |
 */
-function menu_set_resolution(){}
+function menu_dialogue_volume_get(){}
 
 
 /**
@@ -219,7 +412,7 @@ function menu_set_resolution(){}
 * 
 * @arg {}  |
 */
-function menu_set_refresh_rate(){}
+function menu_dialogue_volume_set(){}
 
 
 /**
@@ -227,4 +420,148 @@ function menu_set_refresh_rate(){}
 * 
 * @arg {}  |
 */
-function menu_set_vsync(){}
+function menu_dialogue_volume_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_music_volume_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_music_volume_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_music_volume_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_key_bindings_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_key_bindings_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_key_bindings_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_difficulty_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_difficulty_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_difficulty_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_resolution_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_resolution_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_resolution_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_refresh_rate_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_refresh_rate_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_refresh_rate_get_options(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_vsync_get(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_vsync_set(){}
+
+
+/**
+*
+* 
+* @arg {}  |
+*/
+function menu_vsync_get_options(){}

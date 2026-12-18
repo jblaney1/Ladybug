@@ -1,4 +1,6 @@
+
 global.debug = false;
+global.difficulty = 4;
 global.debounce_time = 0.2;
 global.maze_grid = {dirs: array_create(0)};
 global.rows = self.maze_rows;
@@ -9,14 +11,14 @@ global.maze_origin_y = self.maze_origin_y;
 global.grid_origin_x = self.maze_origin_x + sprite_get_width(sprite_wall_classic) + sprite_get_width(self.player_sprite) / 2;
 global.grid_origin_y = self.maze_origin_y + sprite_get_height(sprite_wall_classic) + sprite_get_height(self.player_sprite) / 2;
 
-// Banner Information
-self.banner_top_colors = [global.colors_harvest, global.colors_extra, global.colors_multiplier];
-self.banner_bot_colors = global.colors_banner_classic;
-
 // Player Information
 self.players       = array_create(self.player_count);
 self.player_scores = array_create(self.player_count, 0);
 self.player_deaths = array_create(self.player_count, 0);
+
+// Banner Information
+self.banner_top_colors = [global.colors_harvest, global.colors_extra, global.colors_multiplier];
+self.banner_bot_colors = global.colors_banner_classic;
 
 self.banner_offsets_x = array_create(self.banner_sections,0);
 self.banner_offsets_y = [
@@ -24,36 +26,25 @@ self.banner_offsets_y = [
 	2*self.banner_height + 3*self.banner_separator_y + self.maze_height
 ];
 
-var section_width = (self.banner_width / self.banner_sections) - (self.banner_sections - 1) * self.banner_separator_x
+self.banner_section_width = self.banner_width / self.banner_sections;
+self.banner_text_offset_x = self.banner_section_width / 2;
+self.banner_text_offset_y = self.banner_height / 2;
 for (var i = 0; i < self.banner_sections; i++){
-	self.banner_offsets_x[i] = (section_width + self.banner_separator_x) * i;
+	self.banner_offsets_x[i] = self.banner_section_width * i;
 }
 
+
+/*
+* Environment Construction
+*/
+
 self.items_struct = {
-	difficulty:				self.difficulty,
 	powerup_count:			self.powerup_count,
 	instance_layer:			self.item_instance_layer,
 	reserved_pos:			[self.npc_chaser_pos, self.player_pos, 104, 115],
 	veggie_sprites:			self.veggie_sprites,
 	veggie_sprite_count:	array_length(self.veggie_sprites),
 	veggie_image_alpha:		1
-};
-
-self.npc_struct = {
-	pos:				self.npc_chaser_pos,
-	player_level:		self.player_level,
-	speeds:				self.npc_chaser_speeds,
-	count_chasers:		self.npc_count_chasers,
-	difficulty:			self.npc_difficulty,
-	sprites:			self.npc_chaser_sprites,
-	aggro_dist:			self.npc_aggro_dist,
-	path_prob:			self.npc_path_prob,
-	move_func:			self.npc_move_func,
-	path_func:			self.npc_path_func,
-	moveable:			self.npc_moveable,
-	instance_layer:		self.npc_instance_layer,
-	game_control_obj:	obj_game_classic,
-	target:				self.npc_target_obj
 };
 
 self.maze_struct = {
@@ -85,6 +76,23 @@ self.tracker_struct = {
 	offset_right:	self.track_offset_right
 };
 
+self.npc_struct = {
+	pos:				self.npc_chaser_pos,
+	player_level:		self.player_level,
+	speeds:				self.npc_chaser_speeds,
+	count_chasers:		self.npc_count_chasers,
+	difficulty:			self.npc_difficulty,
+	sprites:			self.npc_chaser_sprites,
+	aggro_dist:			self.npc_aggro_dist,
+	path_prob:			self.npc_path_prob,
+	move_func:			self.npc_move_func,
+	path_func:			self.npc_path_func,
+	moveable:			self.npc_moveable,
+	instance_layer:		self.npc_instance_layer,
+	game_control_obj:	obj_game_classic,
+	target:				self.npc_target_obj
+};
+
 var instances_chasers = array_create(self.npc_count_chasers);
 for (var i = 0; i < self.npc_count_chasers; i++){
 	instances_chasers[i] = setup_npc_chaser_classic(self.npc_struct);
@@ -101,6 +109,7 @@ self.env = {
 	veggies:	array_create(self.harvest_veggie_count),
 	veggie:		noone
 }
+
 
 self.pc_struct = {
 	env:					self.env,
@@ -124,6 +133,7 @@ self.pc_struct = {
 	item_count_func:		self.player_item_count_func,
 	instance_layer:			self.player_instance_layer
 };
+
 
 self.pc_options = {
 	env:				self.pc_struct.env,

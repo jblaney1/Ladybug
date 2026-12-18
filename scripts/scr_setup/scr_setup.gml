@@ -175,7 +175,7 @@ function setup_items_aphids(reserved_pos, instance_layer){
 * @return {struct}        | A structure of arrays of instances {aphids: , items:}
 */
 function setup_items_classic(struct){
-	var item_pos = setup_item_pos(struct.powerup_count + struct.difficulty, struct.reserved_pos);
+	var item_pos = setup_item_pos(struct.powerup_count + global.difficulty, struct.reserved_pos);
 	var reserved_pos = array_concat(item_pos, struct.reserved_pos);
 	
 	return {
@@ -194,8 +194,8 @@ function setup_items_classic(struct){
 */
 function setup_items_powerups_classic(struct, items_pos){
 	var offset_x, offset_y;
-	var items = array_create(struct.powerup_count + struct.difficulty, sprite_skull);
-	var instances = array_create(struct.powerup_count + struct.difficulty);
+	var items = array_create(struct.powerup_count + global.difficulty, sprite_skull);
+	var instances = array_create(struct.powerup_count + global.difficulty);
 	
 	var harvest = [
 		sprite_item_H,
